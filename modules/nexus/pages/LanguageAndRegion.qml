@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.modules.nexus.common
+import qs.services
 
 PageBase {
     id: root
@@ -58,6 +60,47 @@ PageBase {
             value: ClockFormat.TwentyFourHour
         }
     ]
+
+    property var cityResults: []
+    property bool citySearching: false
+    property string citySearchStatus: ""
+
+    function searchCities(query: string): void {
+        const trimmed = query.trim();
+        if (trimmed.length < 2) {
+            cityResults = [];
+            citySearching = false;
+            citySearchStatus = "";
+            return;
+        }
+        citySearching = true;
+        citySearchStatus = "";
+        const lang = Tr.locale.name.split("_")[0] || "en";
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=${lang}&format=json`;
+        Requests.get(url, text => {
+            citySearching = false;
+            try {
+                const json = JSON.parse(text);
+                cityResults = json.results ?? [];
+                if (cityResults.length === 0)
+                    citySearchStatus = Tr.tr("No cities found");
+            } catch (error) {
+                cityResults = [];
+                citySearchStatus = Tr.tr("Search failed, check your connection");
+            }
+        }, () => {
+            citySearching = false;
+            cityResults = [];
+            citySearchStatus = Tr.tr("Search failed, check your connection");
+        });
+    }
+
+    property Timer searchTimer: Timer {
+        property string pendingQuery: ""
+
+        interval: 600
+        onTriggered: root.searchCities(pendingQuery)
+    }
 
     title: Tr.tr("Language & region")
 
@@ -112,42 +155,62 @@ PageBase {
             text: Tr.tr("Weather")
         }
 
-        // Placeholder until the map-based location picker lands
-        ConnectedRect {
-            Layout.fillWidth: true
+        InfoRow {
             first: true
+            icon: "location_on"
+            label: Tr.tr("Current location")
+            subtext: GlobalConfig.services.weatherLocation ? Tr.tr("Set manually") : Tr.tr("Detected automatically")
+            value: Weather.city || Tr.tr("Loading...")
+        }
+
+        TextFieldRow {
+            id: citySearchField
+
+            label: Tr.tr("Search city")
+            subtext: Tr.tr("Type a city name, then pick a result")
+            placeholderText: Tr.tr("City name")
+            onValueEdited: value => {
+                searchTimer.pendingQuery = value;
+                searchTimer.restart();
+            }
+            onEditingFinished: value => root.searchCities(value)
+        }
+
+        InfoRow {
+            visible: root.citySearching || root.citySearchStatus
+            icon: root.citySearching ? "progress_activity" : "search_off"
+            label: root.citySearching ? Tr.tr("Searching...") : root.citySearchStatus
+        }
+
+        Repeater {
+            model: root.cityResults
+
+            RowButton {
+                required property var modelData
+
+                icon: "location_city"
+                text: modelData.name
+                subtext: [modelData.admin1, modelData.country].filter(part => part).join(", ")
+                onClicked: {
+                    GlobalConfig.services.weatherLocation = `${modelData.latitude},${modelData.longitude}`;
+                    root.cityResults = [];
+                    root.citySearchStatus = "";
+                    citySearchField.clear();
+                }
+            }
+        }
+
+        RowButton {
             last: true
-            implicitHeight: comingSoon.implicitHeight + Tokens.padding.extraLarge * 2
-
-            ColumnLayout {
-                id: comingSoon
-
-                anchors.centerIn: parent
-                width: parent.width - Tokens.padding.largeIncreased * 2
-                spacing: Tokens.padding.extraSmall
-
-                MaterialIcon {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "map"
-                    color: Colours.palette.outlineVariant
-                    fontStyle: Tokens.font.icon.extraLarge
-                }
-
-                StyledText {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: Tr.tr("Location picker coming soon")
-                    color: Colours.palette.outlineVariant
-                    font: Tokens.font.title.small
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: Tr.tr("Choose your weather location on a map in a future update")
-                    color: Colours.palette.outlineVariant
-                    font: Tokens.font.body.small
-                }
+            icon: "my_location"
+            text: Tr.tr("Use automatic location")
+            subtext: Tr.tr("Detect from your internet connection")
+            trailingIcon: GlobalConfig.services.weatherLocation ? "" : "check"
+            disabled: !GlobalConfig.services.weatherLocation
+            onClicked: {
+                Weather.loc = "";
+                Weather.city = "";
+                GlobalConfig.services.weatherLocation = "";
             }
         }
 
