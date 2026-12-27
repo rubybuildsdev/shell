@@ -146,9 +146,89 @@ PageBase {
             checked: Colours.mode === ColoursImpl.Dark
             onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
         }
-    
-        NavRow {
+        SectionHeader {
+            text: Tr.tr("Appearance")
+        }
+
+        SliderRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            first: true
+            label: Tr.tr("Global corner radius")
+            value: GlobalConfig.appearance.rounding.scale
+            from: 0
+            to: 2
+            stepSize: 0.1
+            decimals: 1
+            suffix: "x"
+            onMoved: value => GlobalConfig.appearance.rounding.scale = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Screen border thickness")
+            value: GlobalConfig.border.thickness
+            from: 0
+            to: 30
+            stepSize: 1
+            suffix: " px"
+            onMoved: value => GlobalConfig.border.thickness = Math.round(value)
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Spacing scale")
+            value: GlobalConfig.appearance.spacing.scale
+            from: 0.5
+            to: 1.5
+            stepSize: 0.05
+            decimals: 2
+            suffix: "x"
+            onMoved: value => GlobalConfig.appearance.spacing.scale = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Padding scale")
+            value: GlobalConfig.appearance.padding.scale
+            from: 0.5
+            to: 1.5
+            stepSize: 0.05
+            decimals: 2
+            suffix: "x"
+            onMoved: value => GlobalConfig.appearance.padding.scale = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Base transparency")
+            value: GlobalConfig.appearance.transparency.base
+            from: 0.1
+            to: 1
+            stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
+            enabled: Tokens.transparency.enabled
+            onMoved: value => GlobalConfig.appearance.transparency.base = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            last: true
+            label: Tr.tr("Layer transparency")
+            value: GlobalConfig.appearance.transparency.layers
+            from: 0.1
+            to: 1
+            stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
+            enabled: Tokens.transparency.enabled
+            onMoved: value => GlobalConfig.appearance.transparency.layers = value
+        }
+
+        NavRow {
+            first: true
             icon: "web_asset"
             text: Tr.tr("Windows")
             subtext: Tr.tr("Gaps, borders, blur, animations")
@@ -157,6 +237,7 @@ PageBase {
 
         NavRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            last: true
             icon: "text_fields"
             text: Tr.tr("Font")
             subtext: Tr.tr("Shell font family")

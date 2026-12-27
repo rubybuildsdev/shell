@@ -13,10 +13,43 @@ ConnectedRect {
 
     property alias icon: icon.text
     property alias label: label.text
-    property alias valueLabel: valueLabel.text
+    property string subtext
+    property string valueLabel
     property real value
+    property real from: 0
+    property real to: 1
+    property real stepSize: 0
+    property string suffix: ""
+    property int decimals: -1
+    property real valueMultiplier: 1
+    property var formatValue: null
 
     signal moved(value: real)
+
+    function snapValue(v: real): real {
+        const clamped = Math.min(root.to, Math.max(root.from, v));
+        if (root.stepSize <= 0)
+            return clamped;
+        const steps = Math.round((clamped - root.from) / root.stepSize);
+        const snapped = Math.min(root.to, Math.max(root.from, root.from + steps * root.stepSize));
+        return Math.round(snapped * 1000000) / 1000000;
+    }
+
+    function formatDisplay(v: real): string {
+        if (typeof root.formatValue === "function")
+            return String(root.formatValue(v));
+        const scaled = v * root.valueMultiplier;
+        let d = root.decimals;
+        if (d < 0) {
+            if (root.stepSize > 0) {
+                const scaledStep = root.stepSize * root.valueMultiplier;
+                d = Math.abs(scaledStep - Math.round(scaledStep)) < 1e-6 ? 0 : Math.min(3, Math.max(0, Math.ceil(-Math.log10(scaledStep) - 1e-6)));
+            } else {
+                d = Math.abs(scaled - Math.round(scaled)) < 1e-6 ? 0 : 2;
+            }
+        }
+        return (d > 0 ? scaled.toFixed(d) : Math.round(scaled).toString()) + root.suffix;
+    }
 
     Layout.fillWidth: true
     implicitHeight: rowLayout.implicitHeight + rowLayout.anchors.margins + rowLayout.anchors.topMargin
@@ -32,6 +65,7 @@ ConnectedRect {
         MaterialIcon {
             id: icon
 
+            visible: text.length > 0
             color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.medium
         }
@@ -44,17 +78,32 @@ ConnectedRect {
                 Layout.fillWidth: true
                 spacing: Tokens.spacing.small
 
-                StyledText {
-                    id: label
-
+                ColumnLayout {
                     Layout.fillWidth: true
-                    font: Tokens.font.body.small
-                    elide: Text.ElideRight
+                    spacing: 0
+
+                    StyledText {
+                        id: label
+
+                        Layout.fillWidth: true
+                        font: Tokens.font.body.small
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: root.subtext.length > 0
+                        text: root.subtext
+                        color: Colours.palette.outline
+                        font: Tokens.font.label.small
+                        elide: Text.ElideRight
+                    }
                 }
 
                 StyledText {
-                    id: valueLabel
+                    id: valueText
 
+                    text: root.valueLabel.length > 0 ? root.valueLabel : root.formatDisplay(root.value)
                     color: Colours.palette.outline
                     font: Tokens.font.body.small
                 }
@@ -62,11 +111,13 @@ ConnectedRect {
 
             CustomMouseArea {
                 function onWheel(event: WheelEvent): void {
-                    const step = GlobalConfig.services.audioIncrement;
+                    if (!root.enabled)
+                        return;
+                    const step = root.stepSize > 0 ? root.stepSize : GlobalConfig.services.audioIncrement;
                     if (event.angleDelta.y > 0)
-                        root.moved(Math.min(1, root.value + step));
+                        root.moved(root.snapValue(root.value + step));
                     else if (event.angleDelta.y < 0)
-                        root.moved(Math.max(0, root.value - step));
+                        root.moved(root.snapValue(root.value - step));
                 }
 
                 Layout.fillWidth: true
@@ -79,9 +130,12 @@ ConnectedRect {
                     implicitHeight: parent.implicitHeight
 
                     radius: Tokens.rounding.small
+                    from: root.from
+                    to: root.to
+                    stepSize: root.stepSize > 0 && Math.round((root.to - root.from) / root.stepSize) <= 21 ? root.stepSize : 0
                     value: root.value
                     enabled: root.enabled
-                    onInteraction: v => root.moved(v)
+                    onInteraction: pos => root.moved(root.snapValue(root.from + pos * (root.to - root.from)))
                 }
             }
         }

@@ -82,37 +82,45 @@ PageBase {
             text: Tr.tr("Spacing and borders")
         }
 
-        StepperRow {
+        SliderRow {
             first: true
             label: Tr.tr("Gap between windows")
             value: root.opts.gapsIn
             from: 0
             to: 50
+            stepSize: 1
+            suffix: " px"
             onMoved: value => root.set("gapsIn", Math.round(value))
         }
 
-        StepperRow {
+        SliderRow {
             label: Tr.tr("Gap to screen edge")
             value: root.opts.gapsOut
             from: 0
             to: 100
+            stepSize: 1
+            suffix: " px"
             onMoved: value => root.set("gapsOut", Math.round(value))
         }
 
-        StepperRow {
+        SliderRow {
             label: Tr.tr("Border thickness")
             value: root.opts.borderSize
             from: 0
             to: 10
+            stepSize: 1
+            suffix: " px"
             onMoved: value => root.set("borderSize", Math.round(value))
         }
 
-        StepperRow {
+        SliderRow {
             last: true
             label: Tr.tr("Corner rounding")
             value: root.opts.rounding
             from: 0
             to: 40
+            stepSize: 1
+            suffix: " px"
             onMoved: value => root.set("rounding", Math.round(value))
         }
 
@@ -127,11 +135,12 @@ PageBase {
             onToggled: root.set("blur", checked)
         }
 
-        StepperRow {
+        SliderRow {
             label: Tr.tr("Blur strength")
             value: root.opts.blurSize
             from: 1
             to: 20
+            stepSize: 1
             onMoved: value => root.set("blurSize", Math.round(value))
         }
 
@@ -167,23 +176,29 @@ PageBase {
             text: Tr.tr("Opacity")
         }
 
-        StepperRow {
+        SliderRow {
             first: true
             label: Tr.tr("Active window")
             value: root.opts.activeOpacity
             from: 0.5
             to: 1
             stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
             onMoved: value => root.set("activeOpacity", Math.round(value * 100) / 100)
         }
 
-        StepperRow {
+        SliderRow {
             last: true
             label: Tr.tr("Inactive windows")
             value: root.opts.inactiveOpacity
             from: 0.5
             to: 1
             stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
             onMoved: value => root.set("inactiveOpacity", Math.round(value * 100) / 100)
         }
     }
