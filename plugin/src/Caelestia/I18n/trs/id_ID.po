@@ -3943,3 +3943,31 @@ msgstr "Setelan"
 #: plugin/src/Caelestia/Config/launcherconfig.hpp
 msgid "Configure the shell"
 msgstr "Konfigurasikan shell"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Appearance"
+msgstr "Tampilan"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Global corner radius"
+msgstr "Radius sudut global"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Screen border thickness"
+msgstr "Ketebalan tepi layar"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Spacing scale"
+msgstr "Skala jarak"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Padding scale"
+msgstr "Skala padding"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Base transparency"
+msgstr "Transparansi dasar"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Layer transparency"
+msgstr "Transparansi lapisan"
