@@ -7,22 +7,24 @@ QtObject {
     id: root
 
     readonly property list<var> pages: [
-        // Appearance
         {
             label: Tr.tr("Wallpaper & style"),
             icon: "palette",
             description: Tr.tr("Wallpaper, fonts, colours"),
             category: "appearance"
         },
-
-        // Connectivity
-        // TODO
-        // {
-        //     label: Tr.tr("Display"),
-        //     icon: "monitor",
-        //     description: Tr.tr("Output configuration"),
-        //     category: "connectivity"
-        // },
+        {
+            label: Tr.tr("Display"),
+            icon: "monitor",
+            description: Tr.tr("Resolution, scale, orientation, mirroring"),
+            category: "appearance"
+        },
+        {
+            label: Tr.tr("Input"),
+            icon: "keyboard",
+            description: Tr.tr("Touchpad, mouse, keyboard"),
+            category: "connectivity"
+        },
         {
             label: Tr.tr("Network"),
             icon: "wifi",
@@ -42,8 +44,6 @@ QtObject {
             description: Tr.tr("App volumes, sound devices"),
             category: "connectivity"
         },
-
-        // System
         {
             label: Tr.tr("Updates"),
             icon: "update",
@@ -56,8 +56,18 @@ QtObject {
             description: Tr.tr("Manage plugins"),
             category: "system"
         },
-
-        // Shell
+        {
+            label: Tr.tr("Autostart"),
+            icon: "rocket_launch",
+            description: Tr.tr("Apps that start on login"),
+            category: "system"
+        },
+        {
+            label: Tr.tr("Lock and idle"),
+            icon: "lock",
+            description: Tr.tr("Lock, screen off, suspend timers"),
+            category: "system"
+        },
         {
             label: Tr.tr("Panels"),
             icon: "dock_to_bottom",
@@ -82,8 +92,18 @@ QtObject {
             description: Tr.tr("UI language, weather location, display units"),
             category: "shell"
         },
-
-        // About
+        {
+            label: Tr.tr("Keybinds"),
+            icon: "keyboard_alt",
+            description: Tr.tr("Keyboard shortcuts"),
+            category: "shell"
+        },
+        {
+            label: Tr.tr("Window rules"),
+            icon: "rule",
+            description: Tr.tr("Per-app window behaviour"),
+            category: "shell"
+        },
         {
             label: Tr.tr("About"),
             icon: "info",

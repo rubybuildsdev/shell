@@ -146,5 +146,22 @@ PageBase {
             checked: Colours.mode === ColoursImpl.Dark
             onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
         }
+    
+        NavRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            icon: "web_asset"
+            text: Tr.tr("Windows")
+            subtext: Tr.tr("Gaps, borders, blur, animations")
+            onClicked: root.nState.openSubPage(4)
+        }
+
+        NavRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            icon: "text_fields"
+            text: Tr.tr("Font")
+            subtext: Tr.tr("Shell font family")
+            onClicked: root.nState.openSubPage(5)
+        }
+
     }
 }

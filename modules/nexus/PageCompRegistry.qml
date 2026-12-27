@@ -37,10 +37,32 @@ QtObject {
                 Component {
                     ColourSelect {}
                 }
+                Component {
+                    WindowsPage {}
+                }
+                Component {
+                    FontPage {}
+                }
             }
         },
 
         // Connectivity
+        Component {
+            // Display
+            StackPage {
+                Component {
+                    DisplaysPage {}
+                }
+            }
+        },
+        Component {
+            // Input
+            StackPage {
+                Component {
+                    InputPage {}
+                }
+            }
+        },
         Component {
             // Network
             StackPage {
@@ -99,6 +121,20 @@ QtObject {
         },
         Component {
             PlaceholderComp {}
+        },
+        Component {
+            StackPage {
+                Component {
+                    AutostartPage {}
+                }
+            }
+        },
+        Component {
+            StackPage {
+                Component {
+                    IdleLockPage {}
+                }
+            }
         },
 
         // Shell
@@ -179,6 +215,20 @@ QtObject {
             }
         },
 
+        Component {
+            StackPage {
+                Component {
+                    KeybindsPage {}
+                }
+            }
+        },
+        Component {
+            StackPage {
+                Component {
+                    WindowRulesPage {}
+                }
+            }
+        },
         // About
         Component {
             StackPage {

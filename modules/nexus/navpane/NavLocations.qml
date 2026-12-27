@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.I18n
 import Caelestia.Scheme
 import qs.components
 import qs.components.containers
@@ -33,18 +34,38 @@ VerticalFadeFlickable {
 
             model: PageRegistry.pages
 
-            StyledRect {
-                id: item
-
+            ColumnLayout {
+                id: itemWrap
                 required property var modelData
                 required property int index
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.extraSmall
+
+                StyledText {
+                    visible: item.isCategoryStart
+                    Layout.leftMargin: Tokens.padding.small
+                    Layout.topMargin: item.index === 0 ? 0 : Tokens.spacing.medium
+                    text: ({
+                        appearance: Tr.tr("Appearance"),
+                        connectivity: Tr.tr("Devices and connectivity"),
+                        system: Tr.tr("System"),
+                        shell: Tr.tr("Shell"),
+                        about: Tr.tr("About")
+                    })[item.modelData.category] ?? item.modelData.category
+                    color: Colours.palette.onSurfaceVariant
+                    font: Tokens.font.label.medium
+                }
+
+            StyledRect {
+                id: item
+                property var modelData: itemWrap.modelData
+                property int index: itemWrap.index
 
                 readonly property bool isCurrentPage: index === root.nState.currentPageIdx
                 readonly property bool isCategoryStart: index === 0 || PageRegistry.pages[index - 1].category !== modelData.category
                 readonly property bool isCategoryEnd: index === list.model.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category
 
                 Layout.fillWidth: true
-                Layout.topMargin: index !== 0 && isCategoryStart ? Tokens.spacing.medium : 0
                 implicitHeight: {
                     const h = layout.implicitHeight + layout.anchors.margins * 2;
                     return h % 2 === 0 ? h : h + 1;
@@ -122,6 +143,7 @@ VerticalFadeFlickable {
                         }
                     }
                 }
+            }
             }
         }
     }
