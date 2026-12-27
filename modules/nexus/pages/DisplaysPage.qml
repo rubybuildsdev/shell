@@ -18,10 +18,12 @@ PageBase {
     property var monitors: []
     property string statusText: ""
     property string previousLua: ""
+    property string pendingLua: ""
     property bool awaitingConfirm: false
     property int confirmSeconds: 15
     property bool identifying: false
     property string customScaleFor: ""
+    property var queuedApply: null
 
     readonly property var primary: monitors.find(m => m.name.startsWith("eDP")) ?? monitors[0] ?? null
     readonly property var external: monitors.find(m => primary && m.name !== primary.name) ?? null
@@ -44,21 +46,6 @@ PageBase {
         MenuItem { text: Tr.tr("Mirror"); value: "mirror" },
         MenuItem { text: Tr.tr("External only"); value: "external" },
         MenuItem { text: Tr.tr("Primary only"); value: "primary" }
-    ]
-
-    readonly property list<MenuItem> scaleItems: [
-        MenuItem { text: "100%"; value: 1 },
-        MenuItem { text: "125%"; value: 1.25 },
-        MenuItem { text: "150%"; value: 1.5 },
-        MenuItem { text: "175%"; value: 1.75 },
-        MenuItem { text: "200%"; value: 2 }
-    ]
-
-    readonly property list<MenuItem> orientationItems: [
-        MenuItem { text: Tr.tr("Landscape"); value: 0 },
-        MenuItem { text: Tr.tr("Portrait"); value: 1 },
-        MenuItem { text: Tr.tr("Landscape (flipped)"); value: 2 },
-        MenuItem { text: Tr.tr("Portrait (flipped)"); value: 3 }
     ]
 
     readonly property list<MenuItem> arrangementItems: [
@@ -84,14 +71,20 @@ PageBase {
     }
 
     function modeOf(m: var): string {
-        return `${m.width}x${m.height}@${Math.round(m.refreshRate)}`;
+        if (m.width > 0 && m.height > 0 && m.refreshRate > 0)
+            return `${m.width}x${m.height}@${m.refreshRate.toFixed(2)}`;
+        return (m.availableModes?.[0] ?? "1920x1080@60.00Hz").replace("Hz", "");
     }
 
     function logicalSize(m: var): var {
         const swapped = m.transform % 2 === 1;
+        const scale = m.scale > 0 ? m.scale : 1;
+        const parts = modeOf(m).split("x");
+        const w = m.width > 0 ? m.width : parseInt(parts[0]);
+        const h = m.height > 0 ? m.height : parseInt(parts[1]);
         return {
-            w: Math.round((swapped ? m.height : m.width) / m.scale),
-            h: Math.round((swapped ? m.width : m.height) / m.scale)
+            w: Math.round((swapped ? h : w) / scale),
+            h: Math.round((swapped ? w : h) / scale)
         };
     }
 
@@ -99,24 +92,30 @@ PageBase {
         return list.map(c => {
             if (c.disabled)
                 return `hl.monitor({ output = "${c.output}", disabled = true })`;
-            let s = `hl.monitor({ output = "${c.output}", mode = "${c.mode}", position = "${c.position}", scale = ${c.scale}, transform = ${c.transform}`;
+            let s = `hl.monitor({ output = "${c.output}", disabled = false, mode = "${c.mode}", position = "${c.position}", scale = ${c.scale}, transform = ${c.transform}`;
             if (c.mirror)
                 s += `, mirror = "${c.mirror}"`;
             return s + " })";
         }).join("\n") + "\n";
     }
 
-    function apply(list: var): void {
-        previousLua = luaFor(monitors.map(m => {
+    function apply(list: var, onlyOutput: string): void {
+        queuedApply = [list, onlyOutput];
+        applyTimer.restart();
+    }
+
+    function applyNow(list: var, onlyOutput: string): void {
+        if (!awaitingConfirm)
+            previousLua = luaFor(monitors.map(m => {
             const c = baseConfig(m);
-            if (currentMode === "mirror" && external && m.name === external.name)
+            if (currentMode === "mirror" && m.name !== primary.name)
                 c.mirror = primary.name;
             return c;
-        }));
-        const lua = luaFor(list);
-        Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" > \"$HOME/.config/hypr/monitors.lua\"", "sh", lua]);
-        for (const line of lua.trim().split("\n"))
-            Quickshell.execDetached(["hyprctl", "eval", line]);
+            }));
+        pendingLua = luaFor(list);
+        const lines = list.filter(c => !onlyOutput || c.output === onlyOutput).map(c => luaFor([c]).trim());
+        if (lines.length)
+            Quickshell.execDetached(["hyprctl", "eval", lines.join("\n")]);
         statusText = Tr.tr("Keep these display settings?");
         awaitingConfirm = true;
         confirmSeconds = 15;
@@ -174,7 +173,19 @@ PageBase {
                 e.position = `${ps.w}x0`;
             }
         }
-        apply([p, e]);
+        const rest = monitors.filter(m => m.name !== primary.name && m.name !== external.name).map(m => {
+            const c = baseConfig(m);
+            if (mode === "primary")
+                c.disabled = true;
+            else if (mode === "mirror") {
+                c.disabled = false;
+                c.position = "0x0";
+                c.mirror = primary.name;
+            } else
+                c.disabled = false;
+            return c;
+        });
+        apply([p, e, ...rest]);
     }
 
     function applyArrangement(where: string): void {
@@ -205,23 +216,48 @@ PageBase {
     function updateMonitor(m: var, changes: var): void {
         const list = monitors.map(mon => {
             const c = baseConfig(mon);
-            if (mon.name === m.name)
+            if (mon.name === m.name || changes.transform !== undefined && currentMode === "mirror")
                 Object.assign(c, changes);
-            if (currentMode === "mirror" && external && mon.name === external.name)
+            if (currentMode === "mirror" && mon.name !== primary.name)
                 c.mirror = primary.name;
             return c;
         });
-        apply(list);
+        if ((changes.transform !== undefined || changes.scale !== undefined || changes.mode !== undefined) && currentMode === "extended") {
+            const changed = list.find(c => c.output === m.name);
+            const swapped = changed.transform % 2 === 1;
+            const parts = changed.mode.split("x");
+            const w = Math.round((swapped ? parseInt(parts[1]) : parseInt(parts[0])) / changed.scale);
+            const h = Math.round((swapped ? parseInt(parts[0]) : parseInt(parts[1].split("@")[0])) / changed.scale);
+            let x = 0;
+            const ordered = [...list].sort((a, b) => {
+                const ma = monitors.find(mon => mon.name === a.output);
+                const mb = monitors.find(mon => mon.name === b.output);
+                return ma.y !== mb.y ? ma.y - mb.y : ma.x - mb.x;
+            });
+            for (const c of ordered) {
+                if (c.disabled)
+                    continue;
+                c.position = `${x}x0`;
+                const cs = c.output === m.name ? { w, h } : logicalSize(monitors.find(mon => mon.name === c.output));
+                x += cs.w;
+            }
+            apply(list);
+            return;
+        }
+        apply(list, currentMode === "mirror" && changes.transform !== undefined ? "" : m.name);
     }
 
     function revert(): void {
         confirmTimer.stop();
         awaitingConfirm = false;
-        Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" > \"$HOME/.config/hypr/monitors.lua\"", "sh", previousLua]);
-        for (const line of previousLua.trim().split("\n"))
-            Quickshell.execDetached(["hyprctl", "eval", line]);
+        Quickshell.execDetached(["hyprctl", "eval", previousLua.trim()]);
         statusText = Tr.tr("Reverted");
         refreshTimer.restart();
+    }
+
+    property Timer applyTimer: Timer {
+        interval: 350
+        onTriggered: if (root.queuedApply) root.applyNow(root.queuedApply[0], root.queuedApply[1])
     }
 
     property Timer identifyTimer: Timer {
@@ -249,12 +285,22 @@ PageBase {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.monitors = JSON.parse(text);
+                    const parsed = JSON.parse(text);
+                    const pick = list => JSON.stringify(list.map(m => [m.name, m.width, m.height, m.refreshRate, m.x, m.y, m.scale, m.transform, m.disabled, m.mirrorOf]));
+                    if (pick(parsed) !== pick(root.monitors))
+                        root.monitors = parsed;
                 } catch (e) {
                     root.statusText = Tr.tr("Could not read displays");
                 }
             }
         }
+    }
+
+    property Timer pollTimer: Timer {
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: fetchProc.running = true
     }
 
     Component.onCompleted: fetchProc.running = true
@@ -300,7 +346,7 @@ PageBase {
             label: Tr.tr("Arrangement")
             subtext: Tr.tr("Where the external display sits")
             menuItems: root.arrangementItems
-            active: root.arrangementItems.find(i => i.value === "right")
+            active: root.arrangementItems.find(i => i.value === (root.external?.x < root.primary?.x ? "left" : root.external?.y < root.primary?.y ? "above" : root.external?.y > root.primary?.y ? "below" : "right"))
             onSelected: item => root.applyArrangement(item.value)
         }
 
@@ -312,10 +358,10 @@ PageBase {
             Layout.preferredHeight: 230
 
             readonly property var enabledMonitors: root.monitors.filter(m => !m.disabled)
-            readonly property real minX: Math.min(...enabledMonitors.map(m => m.x))
-            readonly property real minY: Math.min(...enabledMonitors.map(m => m.y))
-            readonly property real maxX: Math.max(...enabledMonitors.map(m => m.x + root.logicalSize(m).w))
-            readonly property real maxY: Math.max(...enabledMonitors.map(m => m.y + root.logicalSize(m).h))
+            readonly property real minX: enabledMonitors.length ? Math.min(...enabledMonitors.map(m => m.x)) : 0
+            readonly property real minY: enabledMonitors.length ? Math.min(...enabledMonitors.map(m => m.y)) : 0
+            readonly property real maxX: enabledMonitors.length ? Math.max(...enabledMonitors.map(m => m.x + root.logicalSize(m).w)) : 1
+            readonly property real maxY: enabledMonitors.length ? Math.max(...enabledMonitors.map(m => m.y + root.logicalSize(m).h)) : 1
             readonly property real factor: Math.min((width - 32) / Math.max(1, maxX - minX), (height - 32) / Math.max(1, maxY - minY))
 
             Repeater {
@@ -337,7 +383,7 @@ PageBase {
 
                     StyledText {
                         anchors.centerIn: parent
-                        text: box.modelData.name
+                        text: box.modelData?.name
                         color: Colours.palette.onPrimaryContainer
                         font: Tokens.font.label.medium
                     }
@@ -350,7 +396,7 @@ PageBase {
                         onReleased: {
                             let nx = canvas.minX + (box.x - 16) / canvas.factor;
                             let ny = canvas.minY + (box.y - 16) / canvas.factor;
-                            const others = canvas.enabledMonitors.filter(m => m.name !== box.modelData.name);
+                            const others = canvas.enabledMonitors.filter(m => m.name !== box.modelData?.name);
                             for (const o of others) {
                                 const os = root.logicalSize(o);
                                 const bs = root.logicalSize(box.modelData);
@@ -361,9 +407,24 @@ PageBase {
                                 if (Math.abs(ny + bs.h - o.y) < 60) ny = o.y - bs.h;
                                 if (Math.abs(ny - o.y) < 60) ny = o.y;
                             }
+                            const bs2 = root.logicalSize(box.modelData);
+                            for (const o of others) {
+                                const os2 = root.logicalSize(o);
+                                if (nx < o.x + os2.w && nx + bs2.w > o.x && ny < o.y + os2.h && ny + bs2.h > o.y) {
+                                    const pushLeft = Math.abs(nx + bs2.w - o.x);
+                                    const pushRight = Math.abs(nx - (o.x + os2.w));
+                                    const pushUp = Math.abs(ny + bs2.h - o.y);
+                                    const pushDown = Math.abs(ny - (o.y + os2.h));
+                                    const nearest = Math.min(pushLeft, pushRight, pushUp, pushDown);
+                                    if (nearest === pushLeft) nx = o.x - bs2.w;
+                                    else if (nearest === pushRight) nx = o.x + os2.w;
+                                    else if (nearest === pushUp) ny = o.y - bs2.h;
+                                    else ny = o.y + os2.h;
+                                }
+                            }
                             const positions = {};
                             for (const m of root.monitors)
-                                positions[m.name] = m.name === box.modelData.name ? { x: Math.round(nx), y: Math.round(ny) } : { x: m.x, y: m.y };
+                                positions[m.name] = m.name === box.modelData?.name ? { x: Math.round(nx), y: Math.round(ny) } : { x: m.x, y: m.y };
                             const offX = Math.min(...Object.values(positions).map(v => v.x));
                             const offY = Math.min(...Object.values(positions).map(v => v.y));
                             const list = root.monitors.map(m => {
@@ -387,7 +448,7 @@ PageBase {
                 spacing: Tokens.spacing.extraSmall / 2
 
                 SectionHeader {
-                    text: `${modelData.name} · ${modelData.description}`
+                    text: `${modelData?.name} · ${modelData.description}`
                 }
 
                 InfoRow {
@@ -406,7 +467,7 @@ PageBase {
 
                     Variants {
                         id: modeVariants
-                        model: modelData.availableModes.map(m => m.replace("Hz", ""))
+                        model: [...new Set(modelData.availableModes.map(m => m.replace("Hz", "")))]
                         MenuItem {
                             required property string modelData
                             text: modelData.replace("@", " @ ") + " Hz"
@@ -418,22 +479,22 @@ PageBase {
                     label: Tr.tr("Scale")
                     subtext: Tr.tr("Only scales that fit this resolution cleanly")
                     menuItems: [...scaleVariants.instances, customScaleItem]
-                    active: scaleVariants.instances.find(i => i.modelData === Math.round(modelData.scale * 100))
+                    active: scaleVariants.instances.find(i => parseInt(i.modelData) === Math.round(modelData.scale * 100))
                     fallbackText: `${Math.round(modelData.scale * 100)}%`
                     onSelected: item => {
                         if (item === customScaleItem)
-                            root.customScaleFor = modelData.name;
+                            root.customScaleFor = modelData?.name;
                         else {
                             root.customScaleFor = "";
-                            root.updateMonitor(modelData, { scale: item.modelData / 100 });
+                            root.updateMonitor(modelData, { scale: parseInt(item.modelData) / 100 });
                         }
                     }
 
                     Variants {
                         id: scaleVariants
-                        model: root.validScales(modelData)
+                        model: root.validScales(modelData).map(v => `${v}`)
                         MenuItem {
-                            required property int modelData
+                            required property string modelData
                             text: `${modelData}%`
                         }
                     }
@@ -445,7 +506,7 @@ PageBase {
                 }
 
                 TextFieldRow {
-                    visible: root.customScaleFor === modelData.name
+                    visible: root.customScaleFor === modelData?.name
                     label: Tr.tr("Custom scale")
                     subtext: Tr.tr("Percent, rounded to the nearest scale that fits")
                     placeholderText: `${Math.round(modelData.scale * 100)}%`
@@ -461,10 +522,21 @@ PageBase {
 
                 SelectRow {
                     last: true
+                    menuOnTop: true
                     label: Tr.tr("Orientation")
-                    menuItems: root.orientationItems
-                    active: root.orientationItems.find(i => i.value === modelData.transform)
+                    menuItems: orientationVariants.instances
+                    active: orientationVariants.instances.find(i => parseInt(i.modelData) === modelData.transform)
                     onSelected: item => root.updateMonitor(modelData, { transform: item.value })
+
+                    Variants {
+                        id: orientationVariants
+                        model: ["0", "1", "2", "3"]
+                        MenuItem {
+                            required property string modelData
+                            text: [Tr.tr("Landscape"), Tr.tr("Portrait"), Tr.tr("Landscape (flipped)"), Tr.tr("Portrait (flipped)")][parseInt(modelData)]
+                            value: parseInt(modelData)
+                        }
+                    }
                 }
             }
         }
@@ -482,6 +554,7 @@ PageBase {
             onClicked: {
                 root.confirmTimer.stop();
                 root.awaitingConfirm = false;
+                Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" > \"$HOME/.config/hypr/monitors.lua\"", "sh", root.pendingLua]);
                 root.statusText = Tr.tr("Applied");
             }
         }
@@ -492,13 +565,11 @@ PageBase {
             icon: "undo"
             text: Tr.tr("Revert")
             onClicked: root.revert()
-        
-        Item {
-                visible: false
-        
-            Variants {
-                model: Quickshell.screens
-        
+        }
+
+        Variants {
+                model: root.identifying ? Quickshell.screens : []
+
                 PanelWindow {
                     required property ShellScreen modelData
                     screen: modelData
@@ -513,40 +584,46 @@ PageBase {
                         left: true
                         right: true
                     }
-        
-                    Rectangle {
+
+                    RowLayout {
                         anchors.centerIn: parent
-                        width: 260
-                        height: 260
-                        radius: Tokens.rounding.extraLarge
-                        color: Colours.palette.primaryContainer
-                        border.width: 3
-                        border.color: Colours.palette.primary
-        
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 0
-        
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: `${root.monitors.findIndex(m => m.name === modelData.name) + 1}`
-                                color: Colours.palette.onPrimaryContainer
-                                font.pixelSize: 120
-                                font.bold: true
-                            }
-        
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: modelData.name
-                                color: Colours.palette.onPrimaryContainer
-                                font: Tokens.font.title.medium
+                        spacing: 24
+
+                        Repeater {
+                            model: root.monitors.filter(m => !m.disabled && (m.name === modelData.name || m.mirrorOf !== "none" && m.mirrorOf === modelData.name))
+
+                            Rectangle {
+                                required property var modelData
+                                Layout.preferredWidth: 260
+                                Layout.preferredHeight: 260
+                                radius: Tokens.rounding.extraLarge
+                                color: Colours.palette.primaryContainer
+                                border.width: 3
+                                border.color: Colours.palette.primary
+
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    spacing: 0
+
+                                    StyledText {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: `${root.monitors.findIndex(m => m.name === modelData.name) + 1}`
+                                        color: Colours.palette.onPrimaryContainer
+                                        font.pixelSize: 120
+                                        font.bold: true
+                                    }
+
+                                    StyledText {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: modelData.name
+                                        color: Colours.palette.onPrimaryContainer
+                                        font: Tokens.font.title.medium
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            }
-        
     }
-}
 }

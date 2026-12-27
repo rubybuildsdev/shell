@@ -79,14 +79,15 @@ MouseArea {
             let off = root.attachSideY === Menu.Top ? 0 : item.height;
             if (root.thisSideY === Menu.Bottom)
                 off -= height;
-            return item.mapToItem(root.parent, 0, off).y + root.marginY;
+            const raw = item.mapToItem(root.parent, 0, off).y + root.marginY;
+            return Math.max(8, Math.min(raw, root.parent.height - height - 8));
         }
 
         radius: Tokens.rounding.large
         level: 2
 
-        implicitWidth: Math.max(200, column.implicitWidth + column.anchors.margins * 2)
-        implicitHeight: column.implicitHeight + column.anchors.margins * 2
+        implicitWidth: Math.max(200, column.implicitWidth + Tokens.padding.extraSmall * 2)
+        implicitHeight: Math.min(column.implicitHeight + Tokens.padding.extraSmall * 2, root.parent.height - 16)
 
         transform: Scale {
             yScale: root.expanded ? 1 : 0.1
@@ -97,22 +98,23 @@ MouseArea {
             }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onWheel: e => e.accepted = true
-        }
 
         StyledRect {
             anchors.fill: parent
             radius: parent.radius
             color: Colours.palette.surfaceContainerLow
 
+            Flickable {
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.extraSmall
+                clip: true
+                contentHeight: column.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
             ColumnLayout {
                 id: column
 
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.extraSmall
+                width: parent.width
                 spacing: 0
 
                 Repeater {
@@ -194,6 +196,7 @@ MouseArea {
                     }
                 }
             }
+                }
+            }
         }
     }
-}
