@@ -3971,3 +3971,11 @@ msgstr "Transparansi dasar"
 #: modules/nexus/pages/WallpaperAndStyle.qml
 msgid "Layer transparency"
 msgstr "Transparansi lapisan"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Wallpaper transition"
+msgstr "Transisi wallpaper"
+
+#: modules/nexus/pages/WallpaperAndStyle.qml
+msgid "Animation when switching wallpapers"
+msgstr "Animasi saat mengganti wallpaper"
