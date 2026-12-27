@@ -77,7 +77,7 @@ QtObject {
 
     function _scaleBytes(bytes: real, refBytes: real): var {
         const binary = Number(GlobalConfig.services.dataUnits) === DataUnit.Binary;
-        const units = binary ? ["B", "KiB", "MiB", "GiB", "TiB"] : ["B", "KB", "MB", "GB", "TB"];
+        const units = binary ? ["B", "KB", "MB", "GB", "TB"] : ["B", "KB", "MB", "GB", "TB"];
         const k = binary ? 1024 : 1000;
 
         let value = isFinite(bytes) && bytes > 0 ? bytes : 0;
