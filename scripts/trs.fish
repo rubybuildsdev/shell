@@ -38,8 +38,8 @@ function gen_trs
 
     # Strip js format then tag qt-format, with qt-plural-format for the %n count
     perl -00 -i -pe '
-        s/^#, javascript-format\n//m;
-        s/, javascript-format//;
+        s/^#, (javascript|c)-format\n//m;
+        s/, (javascript|c)-format//;
 
         my @fmts;
         push @fmts, "qt-format" if /%L?[1-9]/;
