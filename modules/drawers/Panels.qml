@@ -12,6 +12,7 @@ import qs.modules.sidebar as Sidebar
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.toasts as Toasts
+import qs.modules.switcher as Switcher
 
 Item {
     id: root
@@ -34,6 +35,7 @@ Item {
     readonly property alias utilities: utilities
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
+    readonly property alias switcher: switcher
 
     anchors.fill: parent
     anchors.margins: borderThickness
@@ -104,6 +106,16 @@ Item {
         screen: root.screen
         screenState: root.screenState
         panels: root
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    Switcher.WindowSwitcher {
+        id: switcher
+
+        screen: root.screen
+        screenState: root.screenState
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

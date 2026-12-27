@@ -112,6 +112,18 @@ Scope {
         }
     }
 
+    CustomShortcut {
+        name: "windowSwitcherNext"
+        description: "Open window switcher (next)"
+        onPressed: WindowSwitcherState.openNext()
+    }
+
+    CustomShortcut {
+        name: "windowSwitcherPrev"
+        description: "Open window switcher (previous)"
+        onPressed: WindowSwitcherState.openPrev()
+    }
+
     InternalIpc.Handler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {

@@ -57,13 +57,14 @@ StyledWindow {
         screenState.launcher = false;
         screenState.session = false;
         screenState.dashboard = false;
+        WindowSwitcherState.cancel();
         panels.popouts.close();
     }
 
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (WindowSwitcherState.open && (WindowSwitcherState.targetScreen === "" || WindowSwitcherState.targetScreen === screen.name)) || screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: hasFullscreen ? emptyRegion : regions
 
@@ -110,6 +111,8 @@ StyledWindow {
         active: {
             const s = root.screenState;
             const conf = root.contentItem.Config;
+            if (WindowSwitcherState.open && (WindowSwitcherState.targetScreen === "" || WindowSwitcherState.targetScreen === root.screen.name))
+                return true;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled))
                 return true;
             if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
@@ -124,6 +127,7 @@ StyledWindow {
             root.screenState.session = false;
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
+            WindowSwitcherState.cancel();
             panels.popouts.hasCurrent = false;
             bar.closeTray();
         }
@@ -194,6 +198,9 @@ StyledWindow {
             }
             launcher.transform: Matrix4x4 {
                 matrix: blobs.launcher.deformMatrix
+            }
+            switcher.transform: Matrix4x4 {
+                matrix: blobs.switcher.deformMatrix
             }
             session.transform: Matrix4x4 {
                 matrix: blobs.session.deformMatrix

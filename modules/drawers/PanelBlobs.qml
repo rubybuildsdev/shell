@@ -26,6 +26,7 @@ Item {
     readonly property alias notifications: notifsBg
     readonly property alias utilities: utilsBg
     readonly property alias popouts: popoutBg
+    readonly property alias switcher: switcherBg
 
     BlobGroup {
         id: blobGroup
@@ -56,6 +57,13 @@ Item {
         id: launcherBg
 
         panel: root.panels.launcher
+        deformAmount: 0.1
+    }
+
+    PanelBg {
+        id: switcherBg
+
+        panel: root.panels.switcher
         deformAmount: 0.1
     }
 
