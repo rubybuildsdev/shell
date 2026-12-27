@@ -76,12 +76,12 @@ PageBase {
         citySearching = true;
         citySearchStatus = "";
         const lang = Tr.locale.name.split("_")[0] || "en";
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=${lang}&format=json`;
+        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(trimmed)}&format=jsonv2&addressdetails=1&limit=10&accept-language=${lang}`;
         Requests.get(url, text => {
             citySearching = false;
             try {
                 const json = JSON.parse(text);
-                cityResults = json.results ?? [];
+                cityResults = json;
                 if (cityResults.length === 0)
                     citySearchStatus = Tr.tr("No cities found");
             } catch (error) {
@@ -92,13 +92,15 @@ PageBase {
             citySearching = false;
             cityResults = [];
             citySearchStatus = Tr.tr("Search failed, check your connection");
+        }, {
+            "User-Agent": "caelestia-shell (https://github.com/rubybuildsdev/shell)"
         });
     }
 
     property Timer searchTimer: Timer {
         property string pendingQuery: ""
 
-        interval: 600
+        interval: 800
         onTriggered: root.searchCities(pendingQuery)
     }
 
@@ -190,9 +192,9 @@ PageBase {
 
                 icon: "location_city"
                 text: modelData.name
-                subtext: [modelData.admin1, modelData.country].filter(part => part).join(", ")
+                subtext: modelData.display_name.split(", ").slice(1).join(", ")
                 onClicked: {
-                    GlobalConfig.services.weatherLocation = `${modelData.latitude},${modelData.longitude}`;
+                    GlobalConfig.services.weatherLocation = `${modelData.lat},${modelData.lon}`;
                     root.cityResults = [];
                     root.citySearchStatus = "";
                     citySearchField.clear();
