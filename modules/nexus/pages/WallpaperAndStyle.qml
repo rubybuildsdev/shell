@@ -16,6 +16,36 @@ PageBase {
 
     title: Tr.tr("Wallpaper & style")
 
+    readonly property list<MenuItem> transitionItems: [
+        MenuItem { text: "Chromatic bloom"; value: WallpaperTransition.ChromaticBloom },
+        MenuItem { text: "Colour distance"; value: WallpaperTransition.ColourDistance },
+        MenuItem { text: "Crossfade"; value: WallpaperTransition.Crossfade },
+        MenuItem { text: "Crosshatch"; value: WallpaperTransition.Crosshatch },
+        MenuItem { text: "Crosswarp"; value: WallpaperTransition.Crosswarp },
+        MenuItem { text: "Directional"; value: WallpaperTransition.Directional },
+        MenuItem { text: "Directional wipe"; value: WallpaperTransition.DirectionalWipe },
+        MenuItem { text: "Fade colour"; value: WallpaperTransition.FadeColour },
+        MenuItem { text: "Glitch"; value: WallpaperTransition.Glitch },
+        MenuItem { text: "Glitch displace"; value: WallpaperTransition.GlitchDisplace },
+        MenuItem { text: "Heat melt"; value: WallpaperTransition.HeatMelt },
+        MenuItem { text: "Ink splash"; value: WallpaperTransition.InkSplash },
+        MenuItem { text: "Inkwell drop"; value: WallpaperTransition.InkwellDrop },
+        MenuItem { text: "Iris"; value: WallpaperTransition.Iris },
+        MenuItem { text: "Morph"; value: WallpaperTransition.Morph },
+        MenuItem { text: "Parametric glitch"; value: WallpaperTransition.ParametricGlitch },
+        MenuItem { text: "Perlin"; value: WallpaperTransition.Perlin },
+        MenuItem { text: "Pixelate"; value: WallpaperTransition.Pixelate },
+        MenuItem { text: "Pixelfade wave"; value: WallpaperTransition.PixelfadeWave },
+        MenuItem { text: "Plasma flow"; value: WallpaperTransition.PlasmaFlow },
+        MenuItem { text: "Polka dots curtain"; value: WallpaperTransition.PolkaDotsCurtain },
+        MenuItem { text: "Puzzle right"; value: WallpaperTransition.PuzzleRight },
+        MenuItem { text: "Random squares"; value: WallpaperTransition.RandomSquares },
+        MenuItem { text: "Smoke"; value: WallpaperTransition.Smoke },
+        MenuItem { text: "Soft warp fade"; value: WallpaperTransition.SoftWarpFade },
+        MenuItem { text: "Voronoi shatter"; value: WallpaperTransition.VoronoiShatter },
+        MenuItem { text: "Zoom blur pull"; value: WallpaperTransition.ZoomBlurPull }
+    ]
+
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
@@ -116,6 +146,16 @@ PageBase {
             text: Tr.tr("Display wallpaper")
             checked: Config.background.wallpaperEnabled
             onToggled: GlobalConfig.background.wallpaperEnabled = checked
+        }
+
+        SelectRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Wallpaper transition")
+            subtext: Tr.tr("Animation when switching wallpapers")
+            enabled: Config.background.wallpaperEnabled
+            menuItems: root.transitionItems
+            active: root.transitionItems.find(i => i.value === GlobalConfig.background.wallpaperTransition) ?? root.transitionItems[2]
+            onSelected: item => GlobalConfig.background.wallpaperTransition = item.value
         }
 
         ToggleRow {
