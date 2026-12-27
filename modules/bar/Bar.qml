@@ -177,9 +177,19 @@ ColumnLayout {
             DelegateChoice {
                 roleValue: "power"
                 delegate: EntryWrapper {
-                    Power {
-                        objectName: "taskbarPowerButton"
-                        screenState: root.screenState
+                    ColumnLayout {
+                        spacing: Tokens.spacing.medium
+
+                        GeminiButton {
+                            Layout.alignment: Qt.AlignHCenter
+                            objectName: "taskbarGeminiButton"
+                        }
+
+                        Power {
+                            Layout.alignment: Qt.AlignHCenter
+                            objectName: "taskbarPowerButton"
+                            screenState: root.screenState
+                        }
                     }
                 }
             }
