@@ -119,6 +119,10 @@ PageBase {
 
                 WallItem {
                     required property FileSystemEntry modelData
+                    required property int index
+
+                    navIndex: index
+                    navColumns: Config.nexus.wallpapersPerRow
 
                     // Empty placeholders for sizing
                     opacity: modelData ? 1 : 0

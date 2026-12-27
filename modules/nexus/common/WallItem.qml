@@ -16,8 +16,40 @@ Item {
     property alias radius: imgWrapper.radius
     property alias imgHeight: imgWrapper.implicitHeight
     property bool fillLabel: true
+    property int navIndex: -1
+    property int navColumns: 1
 
     signal clicked
+
+    function moveFocus(dx: int, dy: int): void {
+        if (navIndex < 0 || !parent)
+            return;
+        const target = navIndex + dx + dy * navColumns;
+        for (const child of parent.children) {
+            if (child.navIndex === target && child.enabled) {
+                child.forceActiveFocus();
+                return;
+            }
+        }
+    }
+
+    activeFocusOnTab: enabled
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Left)
+            moveFocus(-1, 0);
+        else if (event.key === Qt.Key_Right)
+            moveFocus(1, 0);
+        else if (event.key === Qt.Key_Up)
+            moveFocus(0, -1);
+        else if (event.key === Qt.Key_Down)
+            moveFocus(0, 1);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)
+            clicked();
+        else
+            return;
+        event.accepted = true;
+    }
 
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight
@@ -85,10 +117,21 @@ Item {
         }
     }
 
+    StyledRect {
+        anchors.fill: parent
+        anchors.margins: -Tokens.padding.extraSmall
+        visible: root.activeFocus
+        color: "transparent"
+        radius: Tokens.rounding.largeIncreased
+        border.width: 2
+        border.color: Colours.palette.primary
+    }
+
     StateLayer {
         id: stateLayer
 
         anchors.bottomMargin: root.fillLabel ? 0 : layout.implicitHeight - imgWrapper.implicitHeight
+        onPressed: root.forceActiveFocus()
         onClicked: root.clicked()
     }
 }
