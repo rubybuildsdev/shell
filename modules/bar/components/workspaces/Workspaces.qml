@@ -70,8 +70,10 @@ ClipRect {
         return index % shown;
     }
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: workspaces.layoutHeight + workspaces.anchors.margins * 2
+    readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
+
+    implicitWidth: isHorizontal ? hWorkspaces.implicitWidth + Tokens.padding.extraSmall * 2 : Tokens.sizes.bar.innerWidth
+    implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : workspaces.layoutHeight + workspaces.anchors.margins * 2
 
     color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.full
@@ -89,9 +91,58 @@ ClipRect {
             blurMax: 32
         }
 
+        Row {
+            id: hWorkspaces
+
+            visible: root.isHorizontal
+            anchors.centerIn: parent
+            spacing: Tokens.spacing.extraSmall
+
+            Repeater {
+                model: root.isHorizontal ? root.wsAddresses : []
+
+                StyledRect {
+                    id: hWsItem
+
+                    required property var modelData
+                    required property int index
+                    readonly property string ws: String(Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData)
+                    readonly property bool focused: !!ws && root.activeWsAddress === ws
+                    readonly property bool occupied: Hypr.toplevelsForWs(ws, GlobalConfig.bar.workspaces.ignoredTags).length > 0
+
+                    implicitWidth: focused ? Tokens.sizes.bar.innerWidth * 1.15 : Tokens.sizes.bar.innerWidth - Tokens.padding.extraSmall * 2
+                    implicitHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.extraSmall * 2
+                    radius: Tokens.rounding.full
+                    color: focused ? Colours.palette.primary : (occupied && Config.bar.workspaces.occupiedBg ? Colours.tPalette.surfaceContainerHigh : "transparent")
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: hWsItem.ws
+                        font: Tokens.font.label.small
+                        color: hWsItem.focused ? Colours.palette.onPrimary : (hWsItem.occupied ? Colours.palette.onSurface : Colours.layer(Colours.palette.outlineVariant, 2))
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (Hypr.focusedWorkspace?.address !== hWsItem.ws)
+                                Hypr.focusWorkspace(hWsItem.ws);
+                            else
+                                Hypr.toggleSpecial("special");
+                        }
+                    }
+
+                    Behavior on implicitWidth {
+                        Anim {}
+                    }
+                }
+            }
+        }
+
         Loader {
             asynchronous: true
-            opacity: Config.bar.workspaces.occupiedBg ? 1 : 0
+            opacity: !root.isHorizontal && Config.bar.workspaces.occupiedBg ? 1 : 0
             active: opacity > 0
 
             anchors.fill: parent
@@ -112,6 +163,7 @@ ClipRect {
         LazyListView {
             id: workspaces
 
+            visible: !root.isHorizontal
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -122,7 +174,7 @@ ClipRect {
             removeDuration: Tokens.anim.durations.expressiveDefaultEffects
 
             model: ScriptModel {
-                values: root.wsAddresses
+                values: root.isHorizontal ? [] : root.wsAddresses
             }
 
             delegate: Workspace {
@@ -141,7 +193,7 @@ ClipRect {
 
         Loader {
             asynchronous: true
-            opacity: Config.bar.workspaces.showUnoccupied ? 0 : 1
+            opacity: !root.isHorizontal && !Config.bar.workspaces.showUnoccupied ? 1 : 0
             active: opacity > 0
 
             anchors.fill: parent
@@ -163,7 +215,7 @@ ClipRect {
             asynchronous: true
             anchors.left: workspaces.left
             anchors.right: workspaces.right
-            active: Config.bar.workspaces.activeIndicator
+            active: !root.isHorizontal && Config.bar.workspaces.activeIndicator
 
             sourceComponent: ActiveIndicator {
                 activeWs: {
@@ -175,6 +227,7 @@ ClipRect {
         }
 
         MouseArea {
+            visible: !root.isHorizontal
             anchors.fill: workspaces
             onClicked: event => {
                 const ws = (workspaces.itemAt(event.x, event.y) as Workspace)?.ws;
@@ -242,6 +295,10 @@ ClipRect {
     }
 
     Behavior on implicitHeight {
+        Anim {}
+    }
+
+    Behavior on implicitWidth {
         Anim {}
     }
 }

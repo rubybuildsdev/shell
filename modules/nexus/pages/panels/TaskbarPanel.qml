@@ -3,10 +3,30 @@ pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import qs.components.controls
 import qs.modules.nexus.common
 
 PageBase {
     id: root
+
+    readonly property list<MenuItem> positionItems: [
+        MenuItem {
+            text: Tr.tr("Top")
+            value: BarPosition.Top
+        },
+        MenuItem {
+            text: Tr.tr("Bottom")
+            value: BarPosition.Bottom
+        },
+        MenuItem {
+            text: Tr.tr("Left")
+            value: BarPosition.Left
+        },
+        MenuItem {
+            text: Tr.tr("Right")
+            value: BarPosition.Right
+        }
+    ]
 
     title: Tr.tr("Taskbar")
     isSubPage: true
@@ -17,7 +37,6 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        // Behaviour
         SectionHeader {
             first: true
             text: Tr.tr("Behaviour")
@@ -29,6 +48,14 @@ PageBase {
             subtext: Tr.tr("Keep the bar visible at all times")
             checked: Config.bar.persistent
             onToggled: GlobalConfig.bar.persistent = checked
+        }
+
+        SelectRow {
+            label: Tr.tr("Position")
+            subtext: Tr.tr("Screen edge where the bar appears")
+            menuItems: root.positionItems
+            active: root.positionItems.find(i => i.value === GlobalConfig.bar.position)
+            onSelected: item => GlobalConfig.bar.position = item.value
         }
 
         ToggleRow {

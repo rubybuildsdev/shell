@@ -11,25 +11,66 @@ import qs.services
 StyledRect {
     id: root
 
+    readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
     readonly property color colour: Colours.palette.tertiary
     readonly property int padding: Config.bar.clock.background ? Tokens.padding.medium : Tokens.padding.extraSmall
     readonly property var font: Tokens.font.body.builders.small.scale(1.1)
 
     function fontFor(text: string, metricWidth: int): font {
-        // We don't count seconds for the max width because it changes too often
         const scale = text === "11" ? 1.15 : Math.min(1.05, Math.max(hourMetrics.width, minMetrics.width) / metricWidth);
         return root.font.width(scale * 100).letterSpacing(scale).build();
     }
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: layout.implicitHeight + root.padding * 2
+    implicitWidth: isHorizontal ? hLayout.implicitWidth + root.padding * 2 : Tokens.sizes.bar.innerWidth
+    implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : layout.implicitHeight + root.padding * 2
 
     color: Config.bar.clock.background ? Colours.tPalette.surfaceContainer : Qt.alpha(Colours.tPalette.surfaceContainer, 0)
     radius: Tokens.rounding.full
 
+    RowLayout {
+        id: hLayout
+
+        visible: root.isHorizontal
+        anchors.centerIn: parent
+        spacing: Tokens.spacing.small
+
+        Loader {
+            Layout.alignment: Qt.AlignVCenter
+            asynchronous: true
+            active: root.isHorizontal && Config.bar.clock.showIcon
+            visible: active
+
+            sourceComponent: MaterialIcon {
+                text: "calendar_month"
+                color: root.colour
+            }
+        }
+
+        Loader {
+            Layout.alignment: Qt.AlignVCenter
+            asynchronous: true
+            active: root.isHorizontal && Config.bar.clock.showDate
+            visible: active
+
+            sourceComponent: StyledText {
+                text: Time.format("ddd d")
+                font: Tokens.font.body.builders.small.scale(0.95).build()
+                color: root.colour
+            }
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignVCenter
+            text: `${Time.hourStr}:${Time.minuteStr}${Config.bar.clock.showSeconds ? `:${Time.format("ss")}` : ""}${Units.twelveHourClock ? ` ${Time.amPmStr.toLowerCase()}` : ""}`
+            font: root.font.build()
+            color: root.colour
+        }
+    }
+
     ColumnLayout {
         id: layout
 
+        visible: !root.isHorizontal
         anchors.centerIn: parent
         spacing: Tokens.spacing.extraSmall
 

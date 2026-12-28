@@ -40,10 +40,10 @@ Item {
         anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
         group: blobGroup
         radius: root.borderRounding
-        borderLeft: root.bar.implicitWidth - anchors.margins - root.sdfBorderOffset
-        borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
-        borderTop: root.borderThickness - anchors.margins - root.sdfBorderOffset
-        borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
+        borderLeft: root.bar.leftThickness - anchors.margins - root.sdfBorderOffset
+        borderRight: root.bar.rightThickness - anchors.margins - root.sdfBorderOffset
+        borderTop: root.bar.topThickness - anchors.margins - root.sdfBorderOffset
+        borderBottom: root.bar.bottomThickness - anchors.margins - root.sdfBorderOffset
     }
 
     PanelBg {
@@ -72,7 +72,7 @@ Item {
 
         panel: root.panels.sessionWrapper
         deformAmount: 0.2
-        x: root.panels.sessionWrapper.x + root.panels.session.x + root.bar.implicitWidth
+        x: root.panels.sessionWrapper.x + root.panels.session.x + root.bar.leftThickness
         implicitWidth: root.panels.session.width
     }
 
@@ -91,7 +91,7 @@ Item {
 
         panel: root.panels.osdWrapper
         deformAmount: 0.25
-        x: root.panels.osdWrapper.x + root.panels.osd.x + root.bar.implicitWidth
+        x: root.panels.osdWrapper.x + root.panels.osd.x + root.bar.leftThickness
         implicitWidth: root.panels.osd.width
     }
 
@@ -113,15 +113,16 @@ Item {
     PanelBg {
         id: popoutBg
 
-        // Extra width to prevent vertical movement deformation partially detaching panel from bar
-        property real extraWidth: root.panels.popouts.isDetached ? 0 : 0.2
+        property real extraSize: root.panels.popouts.isDetached ? 0 : 0.2
 
         panel: root.panels.popoutsWrapper
         deformAmount: root.panels.popouts.isDetached ? 0.05 : root.panels.popouts.hasCurrent ? 0.15 : 0.1
-        x: root.panels.popoutsWrapper.x + root.panels.popouts.x + root.bar.implicitWidth - root.panels.popouts.width * extraWidth
-        implicitWidth: root.panels.popouts.width * (1 + extraWidth)
+        x: root.panels.popoutsWrapper.x + root.panels.popouts.x + root.bar.leftThickness - (root.bar.isLeft ? root.panels.popouts.width * extraSize : 0)
+        y: root.panels.popoutsWrapper.y + root.panels.popouts.y + root.bar.topThickness - (root.bar.isTop ? root.panels.popouts.height * extraSize : 0)
+        implicitWidth: root.bar.isVertical ? root.panels.popouts.width * (1 + extraSize) : root.panels.popouts.width
+        implicitHeight: root.bar.isHorizontal ? root.panels.popouts.height * (1 + extraSize) : root.panels.popouts.height
 
-        Behavior on extraWidth {
+        Behavior on extraSize {
             Anim {}
         }
     }
@@ -131,8 +132,8 @@ Item {
         property real deformAmount: 0.15
 
         group: blobGroup
-        x: panel.x + root.bar.implicitWidth
-        y: panel.y + root.borderThickness
+        x: panel.x + root.bar.leftThickness
+        y: panel.y + root.bar.topThickness
         implicitWidth: panel.width
         implicitHeight: panel.height
         radius: Tokens.rounding.extraLarge

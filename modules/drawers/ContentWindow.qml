@@ -84,15 +84,15 @@ StyledWindow {
     Region {
         id: emptyRegion
 
-        x: panels.notifications.x + bar.implicitWidth
-        y: panels.notifications.y + root.borderThickness
+        x: panels.notifications.x + bar.leftThickness
+        y: panels.notifications.y + bar.topThickness
         width: panels.notifications.width
         height: panels.notifications.height
 
         Region {
             x: root.width - width
-            y: panels.osdWrapper.y + root.borderThickness
-            width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + root.borderThickness
+            y: panels.osdWrapper.y + bar.topThickness
+            width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + bar.rightThickness
             height: panels.osd.height
         }
     }
@@ -225,8 +225,10 @@ StyledWindow {
         BarWrapper {
             id: bar
 
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
+            x: bar.isRight ? interactions.width - width : 0
+            y: bar.isBottom ? interactions.height - height : 0
+            width: bar.isVertical ? bar.barThickness : interactions.width
+            height: bar.isHorizontal ? bar.barThickness : interactions.height
 
             screen: root.screen
             screenState: root.screenState

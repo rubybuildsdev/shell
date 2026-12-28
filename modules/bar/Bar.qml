@@ -10,14 +10,16 @@ import qs.modules.bar.components
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.bar.components.workspaces
 
-ColumnLayout {
+GridLayout {
     id: root
 
     required property ShellScreen screen
     required property ScreenState screenState
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
+    readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
     readonly property int vPadding: Tokens.padding.large
+    readonly property int spacing: Tokens.spacing.medium
 
     function closeTray(): void {
         if (!Config.bar.tray.compact)
@@ -30,8 +32,8 @@ ColumnLayout {
         }
     }
 
-    function checkPopout(y: real): void {
-        const ch = childAt(width / 2, y) as EntryWrapper;
+    function checkPopout(x: real, y: real): void {
+        const ch = childAt(isHorizontal ? x : width / 2, isHorizontal ? height / 2 : y) as EntryWrapper;
 
         if (ch?.entryId !== "tray")
             closeTray();
@@ -42,24 +44,27 @@ ColumnLayout {
         }
 
         const id = ch.entryId;
-        const top = ch.y;
 
         if (id === "statusIcons" && Config.bar.popouts.statusIcons) {
             const items = (ch.item as StatusIcons).items;
-            const icon = items.childAt(items.width / 2, mapToItem(items, 0, y).y);
+            const localPt = mapToItem(items, x, y);
+            const icon = items.childAt(isHorizontal ? localPt.x : items.width / 2, isHorizontal ? items.height / 2 : localPt.y);
             if (icon) {
                 popouts.currentName = icon.name;
-                popouts.currentCenter = Qt.binding(() => icon.mapToItem(root, 0, icon.implicitHeight / 2).y);
+                popouts.currentCenter = Qt.binding(() => isHorizontal ? icon.mapToItem(root, icon.implicitWidth / 2, 0).x : icon.mapToItem(root, 0, icon.implicitHeight / 2).y);
                 popouts.hasCurrent = true;
             }
         } else if (id === "tray" && Config.bar.popouts.tray) {
             const tray = ch.item as Tray;
-            if (!Config.bar.tray.compact || (tray.expanded && !tray.expandIcon.contains(mapToItem(tray.expandIcon, tray.implicitWidth / 2, y)))) {
-                const index = Math.floor(((y - top - tray.padding * 2 + tray.spacing) / tray.layout.implicitHeight) * tray.items.count);
+            const localExpand = mapToItem(tray.expandIcon, x, y);
+            if (!Config.bar.tray.compact || (tray.expanded && !tray.expandIcon.contains(localExpand))) {
+                const extent = isHorizontal ? tray.layout.implicitWidth : tray.layout.implicitHeight;
+                const pos = isHorizontal ? (x - ch.x - tray.padding * 2 + tray.spacing) : (y - ch.y - tray.padding * 2 + tray.spacing);
+                const index = extent > 0 ? Math.floor((pos / extent) * tray.items.count) : -1;
                 const trayItem = tray.items.itemAt(index);
                 if (trayItem) {
                     popouts.currentName = `traymenu${index}`;
-                    popouts.currentCenter = Qt.binding(() => trayItem.mapToItem(root, 0, trayItem.implicitHeight / 2).y);
+                    popouts.currentCenter = Qt.binding(() => isHorizontal ? trayItem.mapToItem(root, trayItem.implicitWidth / 2, 0).x : trayItem.mapToItem(root, 0, trayItem.implicitHeight / 2).y);
                     popouts.hasCurrent = true;
                 } else {
                     popouts.hasCurrent = false;
@@ -70,15 +75,15 @@ ColumnLayout {
             }
         } else if (id === "activeWindow" && Config.bar.popouts.activeWindow && Config.bar.activeWindow.showOnHover) {
             popouts.currentName = id.toLowerCase();
-            popouts.currentCenter = (ch.item as Item).mapToItem(root, 0, (ch.item as Item).implicitHeight / 2).y ?? 0;
+            const item = ch.item as Item;
+            popouts.currentCenter = isHorizontal ? (item.mapToItem(root, item.implicitWidth / 2, 0).x ?? 0) : (item.mapToItem(root, 0, item.implicitHeight / 2).y ?? 0);
             popouts.hasCurrent = true;
         }
     }
 
-    function handleWheel(y: real, angleDelta: point): void {
-        const ch = childAt(width / 2, y) as EntryWrapper;
+    function handleWheel(x: real, y: real, angleDelta: point): void {
+        const ch = childAt(isHorizontal ? x : width / 2, isHorizontal ? height / 2 : y) as EntryWrapper;
         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
-            // Workspace scroll
             const mon = Hypr.monitorFor(screen);
             if (!mon || angleDelta.y === 0)
                 return;
@@ -88,14 +93,12 @@ ColumnLayout {
                 Hypr.toggleSpecial(specialWs);
             else if (mon.activeWorkspace && (angleDelta.y < 0 || mon.activeWorkspace.address !== "1"))
                 Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
-        } else if (y < screen.height / 2 && Config.bar.scrollActions.volume) {
-            // Volume scroll on top half
+        } else if ((isHorizontal ? x < screen.width / 2 : y < screen.height / 2) && Config.bar.scrollActions.volume) {
             if (angleDelta.y > 0)
                 Audio.incrementVolume();
             else if (angleDelta.y < 0)
                 Audio.decrementVolume();
         } else if (Config.bar.scrollActions.brightness) {
-            // Brightness scroll on bottom half
             const monitor = Brightness.getMonitorForScreen(screen);
             if (angleDelta.y > 0)
                 monitor.setBrightness(monitor.brightness + GlobalConfig.services.brightnessIncrement);
@@ -104,7 +107,11 @@ ColumnLayout {
         }
     }
 
-    spacing: Tokens.spacing.medium
+    flow: isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
+    rows: isHorizontal ? 1 : Math.max(1, repeater.count)
+    columns: isHorizontal ? Math.max(1, repeater.count) : 1
+    rowSpacing: spacing
+    columnSpacing: spacing
 
     Repeater {
         id: repeater
@@ -119,7 +126,8 @@ ColumnLayout {
             DelegateChoice {
                 roleValue: "spacer"
                 delegate: EntryWrapper {
-                    Layout.fillHeight: true
+                    Layout.fillWidth: root.isHorizontal
+                    Layout.fillHeight: !root.isHorizontal
                 }
             }
             DelegateChoice {
@@ -177,16 +185,20 @@ ColumnLayout {
             DelegateChoice {
                 roleValue: "power"
                 delegate: EntryWrapper {
-                    ColumnLayout {
-                        spacing: Tokens.spacing.medium
+                    GridLayout {
+                        flow: root.isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
+                        rows: root.isHorizontal ? 1 : 2
+                        columns: root.isHorizontal ? 2 : 1
+                        rowSpacing: Tokens.spacing.medium
+                        columnSpacing: Tokens.spacing.medium
 
                         GeminiButton {
-                            Layout.alignment: Qt.AlignHCenter
+                            Layout.alignment: root.isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
                             objectName: "taskbarGeminiButton"
                         }
 
                         Power {
-                            Layout.alignment: Qt.AlignHCenter
+                            Layout.alignment: root.isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
                             objectName: "taskbarPowerButton"
                             screenState: root.screenState
                         }
@@ -202,9 +214,11 @@ ColumnLayout {
         default property Item item
         readonly property string entryId: modelData.id
 
-        Layout.topMargin: index === 0 ? root.vPadding : 0
-        Layout.bottomMargin: index === repeater.count - 1 ? root.vPadding : 0
-        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: !root.isHorizontal && index === 0 ? root.vPadding : 0
+        Layout.bottomMargin: !root.isHorizontal && index === repeater.count - 1 ? root.vPadding : 0
+        Layout.leftMargin: root.isHorizontal && index === 0 ? root.vPadding : 0
+        Layout.rightMargin: root.isHorizontal && index === repeater.count - 1 ? root.vPadding : 0
+        Layout.alignment: root.isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
 
         implicitWidth: item?.implicitWidth ?? 0
         implicitHeight: item?.implicitHeight ?? 0

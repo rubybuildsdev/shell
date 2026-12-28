@@ -1181,7 +1181,7 @@ msgstr "Panel"
 
 #: modules/nexus/PageRegistry.qml
 msgid "Dashboard, taskbar, launcher, sidebar"
-msgstr "Dasbor, bilah tugas, peluncur, bilah sisi"
+msgstr "Dasbor, bilah tugas, peluncur, panel notifikasi"
 
 #: modules/nexus/PageRegistry.qml modules/nexus/pages/AppsPage.qml
 #: modules/nexus/pages/panels/LauncherPanel.qml
@@ -2205,11 +2205,11 @@ msgstr "Tampilkan penggeser input mikrofon"
 #: modules/nexus/pages/panels/SidebarPanel.qml
 #: modules/nexus/pages/PanelsPage.qml
 msgid "Sidebar"
-msgstr "Bilah sisi"
+msgstr "Panel notifikasi"
 
 #: modules/nexus/pages/panels/SidebarPanel.qml
 msgid "Pixels dragged before the sidebar opens"
-msgstr "Piksel yang diseret sebelum bilah sisi terbuka"
+msgstr "Piksel yang diseret sebelum panel notifikasi terbuka"
 
 #: modules/nexus/pages/panels/taskbar/BarActiveWindow.qml
 #: modules/nexus/pages/panels/TaskbarPanel.qml
@@ -3979,3 +3979,31 @@ msgstr "Transisi wallpaper"
 #: modules/nexus/pages/WallpaperAndStyle.qml
 msgid "Animation when switching wallpapers"
 msgstr "Animasi saat mengganti wallpaper"
+
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Position"
+msgstr "Posisi"
+
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Screen edge where the bar appears"
+msgstr "Tepi layar tempat bilah tugas muncul"
+
+#: modules/nexus/pages/PanelsPage.qml
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Top"
+msgstr "Atas"
+
+#: modules/nexus/pages/PanelsPage.qml
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Bottom"
+msgstr "Bawah"
+
+#: modules/nexus/pages/PanelsPage.qml
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Left"
+msgstr "Kiri"
+
+#: modules/nexus/pages/PanelsPage.qml
+#: modules/nexus/pages/panels/TaskbarPanel.qml
+msgid "Right"
+msgstr "Kanan"

@@ -107,6 +107,7 @@ class BarConfig : public settings::ObjectNode {
     CONFIG_NODE(BarConfig, settings::ObjectNode)
 
     CONFIG_PROPERTY(bool, persistent, true)
+    CONFIG_ENUM_PROPERTY(BarPosition, position, BarPosition::Left)
     CONFIG_PROPERTY(bool, showOnHover, true)
     CONFIG_PROPERTY(int, dragThreshold, 20)
     CONFIG_SUBOBJECT(BarScrollActions, scrollActions)

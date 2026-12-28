@@ -38,8 +38,10 @@ Item {
     readonly property alias switcher: switcher
 
     anchors.fill: parent
-    anchors.margins: borderThickness
-    anchors.leftMargin: bar.implicitWidth
+    anchors.leftMargin: bar.leftThickness
+    anchors.rightMargin: bar.rightThickness
+    anchors.topMargin: bar.topThickness
+    anchors.bottomMargin: bar.bottomThickness
 
     Item {
         id: osdWrapper
@@ -134,6 +136,7 @@ Item {
         id: popoutsWrapper
 
         screen: root.screen
+        bar: root.bar
         borderThickness: root.borderThickness
     }
 

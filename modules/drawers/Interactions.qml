@@ -25,38 +25,68 @@ CustomMouseArea {
     property bool sidebarShortcutActive
 
     function withinPanelHeight(panel: Item, x: real, y: real): bool {
-        const panelY = root.borderThickness + panel.y;
+        const panelY = bar.topThickness + panel.y;
         return y >= panelY - Config.border.rounding && y <= panelY + panel.height + Config.border.rounding;
     }
 
     function withinPanelWidth(panel: Item, x: real, y: real): bool {
-        const panelX = bar.implicitWidth + panel.x;
+        const panelX = bar.leftThickness + panel.x;
         return x >= panelX - Config.border.rounding && x <= panelX + panel.width + Config.border.rounding;
     }
 
     function inLeftPanel(panel: Item, x: real, y: real): bool {
-        return x < bar.implicitWidth + panel.x + panel.width && withinPanelHeight(panel, x, y);
+        return x < bar.leftThickness + panel.x + panel.width && withinPanelHeight(panel, x, y);
     }
 
     function inRightPanel(panel: Item, x: real, y: real): bool {
-        return x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panel.x) && withinPanelHeight(panel, x, y);
+        return x > Math.min(width - bar.rightClamped, bar.leftThickness + panel.x) && withinPanelHeight(panel, x, y);
     }
 
     function inTopPanel(panel: Item, x: real, y: real): bool {
-        const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0)); // qmllint disable missing-property
-        return y < Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) && withinPanelWidth(panel, x, y);
+        const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0));
+        return y < Math.max(bar.topClamped, bar.topThickness + panelHeight) && withinPanelWidth(panel, x, y);
     }
 
     function inBottomPanel(panel: Item, x: real, y: real, isCorner = false): bool {
-        const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0)); // qmllint disable missing-property
-        return y > height - Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
+        const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0));
+        return y > height - Math.max(bar.bottomClamped, bar.bottomThickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
+    }
+
+    function inBar(x: real, y: real): bool {
+        if (bar.isRight)
+            return x > width - bar.rightThickness;
+        if (bar.isTop)
+            return y < bar.topThickness;
+        if (bar.isBottom)
+            return y > height - bar.bottomThickness;
+        return x < bar.leftThickness;
+    }
+
+    function inBarEdge(x: real, y: real): bool {
+        if (bar.isRight)
+            return x > width - bar.rightClamped;
+        if (bar.isTop)
+            return y < bar.topClamped;
+        if (bar.isBottom)
+            return y > height - bar.bottomClamped;
+        return x < bar.leftClamped;
+    }
+
+    function inPopoutArea(x: real, y: real): bool {
+        if (bar.isRight)
+            return inRightPanel(panels.popoutsWrapper, x, y);
+        if (bar.isTop)
+            return inTopPanel(panels.popoutsWrapper, x, y);
+        if (bar.isBottom)
+            return inBottomPanel(panels.popoutsWrapper, x, y);
+        return inLeftPanel(panels.popoutsWrapper, x, y);
     }
 
     function onWheel(event: WheelEvent): void {
         if (fullscreen)
             return;
-        if (event.x < bar.implicitWidth) {
-            bar.handleWheel(event.y, event.angleDelta);
+        if (inBar(event.x, event.y)) {
+            bar.handleWheel(event.x, event.y, event.angleDelta);
         }
     }
 
@@ -106,16 +136,31 @@ CustomMouseArea {
             return;
         }
 
-        // Show bar in non-exclusive mode on hover
-        if (!screenState.bar && Config.bar.showOnHover && x < bar.clampedWidth)
+        if (!screenState.bar && Config.bar.showOnHover && inBarEdge(x, y))
             bar.isHovered = true;
 
-        // Show/hide bar on drag
-        if (pressed && dragStart.x < bar.clampedWidth) {
-            if (dragX > Config.bar.dragThreshold)
-                screenState.bar = true;
-            else if (dragX < -Config.bar.dragThreshold)
-                screenState.bar = false;
+        if (pressed && inBarEdge(dragStart.x, dragStart.y)) {
+            if (bar.isLeft) {
+                if (dragX > Config.bar.dragThreshold)
+                    screenState.bar = true;
+                else if (dragX < -Config.bar.dragThreshold)
+                    screenState.bar = false;
+            } else if (bar.isRight) {
+                if (dragX < -Config.bar.dragThreshold)
+                    screenState.bar = true;
+                else if (dragX > Config.bar.dragThreshold)
+                    screenState.bar = false;
+            } else if (bar.isTop) {
+                if (dragY > Config.bar.dragThreshold)
+                    screenState.bar = true;
+                else if (dragY < -Config.bar.dragThreshold)
+                    screenState.bar = false;
+            } else if (bar.isBottom) {
+                if (dragY < -Config.bar.dragThreshold)
+                    screenState.bar = true;
+                else if (dragY > Config.bar.dragThreshold)
+                    screenState.bar = false;
+            }
         }
 
         if (panels.sidebar.offsetScale === 1) {
@@ -133,12 +178,11 @@ CustomMouseArea {
                 root.panels.osd.hovered = true;
             }
 
-            const showSidebar = pressed && dragStart.x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x);
+            const showSidebar = pressed && dragStart.x > Math.min(width - bar.rightClamped, bar.leftThickness + panels.sidebar.x);
 
-            // Show sidebar on hover (top-right corner, bounded by notification panel height)
             if (Config.sidebar.showOnHover && Config.sidebar.enabled) {
-                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x) && y <= sidebarTriggerY;
+                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + bar.topThickness);
+                const showSidebarHover = x > Math.min(width - bar.rightClamped, bar.leftThickness + panels.sidebar.x) && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar)
                     screenState.sidebar = true;
             }
@@ -183,8 +227,8 @@ CustomMouseArea {
 
             // Show/hide sidebar on hover
             if (Config.sidebar.showOnHover && Config.sidebar.enabled && !pressed) {
-                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x) && y <= sidebarTriggerY;
+                const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + bar.topThickness);
+                const showSidebarHover = x > Math.min(width - bar.rightClamped, bar.leftThickness + panels.sidebar.x) && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar) {
                     screenState.sidebar = true;
                 } else if (!sidebarShortcutActive) {
@@ -243,10 +287,9 @@ CustomMouseArea {
             utilitiesShortcutActive = false;
         }
 
-        // Show popouts on hover
-        if (x < bar.implicitWidth) {
-            bar.checkPopout(y);
-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
+        if (inBar(x, y)) {
+            bar.checkPopout(x, y);
+        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inPopoutArea(x, y)) {
             popouts.hasCurrent = false;
             bar.closeTray();
         }

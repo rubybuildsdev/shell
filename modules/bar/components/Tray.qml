@@ -10,6 +10,7 @@ import qs.components
 StyledRect {
     id: root
 
+    readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
     readonly property alias layout: layout
     readonly property alias items: items
     readonly property alias expandIcon: expandIcon
@@ -19,30 +20,39 @@ StyledRect {
 
     property bool expanded
 
-    readonly property real nonAnimHeight: {
+    readonly property real nonAnimExtent: {
+        const inner = isHorizontal ? layout.implicitWidth : layout.implicitHeight;
+        const expandSize = isHorizontal ? expandIcon.implicitWidth : expandIcon.implicitHeight;
         if (!Config.bar.tray.compact)
-            return layout.implicitHeight + padding * 2;
+            return inner + padding * 2;
         const pad = (Config.bar.tray.background ? Tokens.padding.extraSmall : 0) + padding;
         if (expanded)
-            return expandIcon.implicitHeight + layout.implicitHeight + spacing + pad;
-        return Math.max(Config.bar.tray.background ? width : 0, expandIcon.implicitHeight + pad);
+            return expandSize + inner + spacing + pad;
+        return Math.max(Config.bar.tray.background ? Tokens.sizes.bar.innerWidth : 0, expandSize + pad);
     }
+    readonly property real nonAnimHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : nonAnimExtent
+    readonly property real nonAnimWidth: isHorizontal ? nonAnimExtent : Tokens.sizes.bar.innerWidth
 
     clip: true
-    visible: height > 0
+    visible: isHorizontal ? width > 0 : height > 0
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
+    implicitWidth: nonAnimWidth
     implicitHeight: nonAnimHeight
 
     color: Config.bar.tray.background && items.count > 0 ? Colours.tPalette.surfaceContainer : Qt.alpha(Colours.tPalette.surfaceContainer, 0)
     radius: Tokens.rounding.full
 
-    Column {
+    Grid {
         id: layout
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: root.padding
+        anchors.horizontalCenter: root.isHorizontal ? undefined : parent.horizontalCenter
+        anchors.verticalCenter: root.isHorizontal ? parent.verticalCenter : undefined
+        anchors.top: root.isHorizontal ? undefined : parent.top
+        anchors.topMargin: root.isHorizontal ? 0 : root.padding
+        anchors.left: root.isHorizontal ? parent.left : undefined
+        anchors.leftMargin: root.isHorizontal ? root.padding : 0
+        rows: root.isHorizontal ? 1 : Math.max(1, items.count)
+        columns: root.isHorizontal ? Math.max(1, items.count) : 1
         spacing: Tokens.spacing.small
 
         opacity: root.expanded || !Config.bar.tray.compact ? 1 : 0
@@ -89,31 +99,27 @@ StyledRect {
 
         asynchronous: true
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: root.isHorizontal ? undefined : parent.horizontalCenter
+        anchors.bottom: root.isHorizontal ? undefined : parent.bottom
+        anchors.verticalCenter: root.isHorizontal ? parent.verticalCenter : undefined
+        anchors.right: root.isHorizontal ? parent.right : undefined
 
         active: Config.bar.tray.compact && items.count > 0
 
         sourceComponent: Item {
             implicitWidth: expandIconInner.implicitWidth
-            implicitHeight: expandIconInner.implicitHeight - Tokens.padding.small
+            implicitHeight: root.isHorizontal ? expandIconInner.implicitHeight : expandIconInner.implicitHeight - Tokens.padding.small
 
             MaterialIcon {
                 id: expandIconInner
 
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Config.bar.tray.background ? Tokens.padding.extraSmall : -Tokens.padding.small
+                anchors.centerIn: parent
                 text: "expand_less"
                 color: Colours.palette.onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
-                rotation: root.expanded ? 180 : 0
+                rotation: root.isHorizontal ? (root.expanded ? 90 : -90) : (root.expanded ? 180 : 0)
 
                 Behavior on rotation {
-                    Anim {}
-                }
-
-                Behavior on anchors.bottomMargin {
                     Anim {}
                 }
             }
@@ -121,6 +127,10 @@ StyledRect {
     }
 
     Behavior on implicitHeight {
+        Anim {}
+    }
+
+    Behavior on implicitWidth {
         Anim {}
     }
 }

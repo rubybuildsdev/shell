@@ -23,9 +23,30 @@ PageBase {
         }
 
         NavRow {
-            icon: "dock_to_bottom"
+            icon: {
+                switch (Config.bar.position) {
+                case BarPosition.Top:
+                    return "dock_to_bottom";
+                case BarPosition.Bottom:
+                    return "dock_to_bottom";
+                case BarPosition.Right:
+                    return "dock_to_right";
+                default:
+                    return "dock_to_left";
+                }
+            }
             text: Tr.tr("Taskbar")
-            subtext: Config.bar.persistent ? Tr.tr("Always visible") : Config.bar.showOnHover ? Tr.tr("Reveal on hover") : Tr.tr("Reveal on drag")
+            subtext: {
+                const mode = Config.bar.persistent ? Tr.tr("Always visible") : Config.bar.showOnHover ? Tr.tr("Reveal on hover") : Tr.tr("Reveal on drag");
+                let pos = Tr.tr("Left");
+                if (Config.bar.position === BarPosition.Top)
+                    pos = Tr.tr("Top");
+                else if (Config.bar.position === BarPosition.Bottom)
+                    pos = Tr.tr("Bottom");
+                else if (Config.bar.position === BarPosition.Right)
+                    pos = Tr.tr("Right");
+                return `${mode} · ${pos}`;
+            }
             onClicked: root.nState.openSubPage(2)
         }
 

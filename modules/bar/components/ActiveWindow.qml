@@ -28,12 +28,12 @@ Item {
         return title;
     }
 
+    readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
     property bool animateTitleChange: true
-    readonly property int maxHeight: {
+    readonly property int maxExtent: {
         const otherModules = bar.children.filter(c => c.entryId && c.item !== this && c.entryId !== "spacer");
-        const otherHeight = otherModules.reduce((acc, curr) => acc + (curr.item.nonAnimHeight ?? curr.height), 0);
-        // Length - 2 cause repeater counts as a child
-        return bar.height - otherHeight - bar.spacing * (bar.children.length - 1) - bar.vPadding * 2;
+        const otherSize = otherModules.reduce((acc, curr) => acc + (isHorizontal ? (curr.item?.nonAnimWidth ?? curr.width) : (curr.item?.nonAnimHeight ?? curr.height)), 0);
+        return Math.max(0, (isHorizontal ? bar.width : bar.height) - otherSize - bar.spacing * (bar.children.length - 1) - bar.vPadding * 2);
     }
     property Title current: text1
 
@@ -84,8 +84,8 @@ Item {
     }
 
     clip: true
-    implicitWidth: Math.max(icon.implicitWidth, current.implicitHeight)
-    implicitHeight: icon.implicitHeight + current.implicitWidth + current.anchors.topMargin
+    implicitWidth: isHorizontal ? icon.implicitWidth + current.implicitWidth + Tokens.spacing.small : Math.max(icon.implicitWidth, current.implicitHeight)
+    implicitHeight: isHorizontal ? Math.max(icon.implicitHeight, current.implicitHeight) : icon.implicitHeight + current.implicitWidth + Tokens.spacing.small
 
     Loader {
         asynchronous: true
@@ -106,7 +106,7 @@ Item {
                     popouts.hasCurrent = false;
                 } else {
                     popouts.currentName = "activewindow";
-                    popouts.currentCenter = root.mapToItem(root.bar, 0, root.implicitHeight / 2).y;
+                    popouts.currentCenter = root.isHorizontal ? root.mapToItem(root.bar, root.implicitWidth / 2, 0).x : root.mapToItem(root.bar, 0, root.implicitHeight / 2).y;
                     popouts.hasCurrent = true;
                 }
             }
@@ -116,7 +116,9 @@ Item {
     MaterialIcon {
         id: icon
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenter: root.isHorizontal ? undefined : parent.horizontalCenter
+        anchors.verticalCenter: root.isHorizontal ? parent.verticalCenter : undefined
+        anchors.left: root.isHorizontal ? parent.left : undefined
 
         animate: true
         text: Icons.getAppCategoryIcon(Hypr.activeToplevel?.lastIpcObject.class, "desktop_windows")
@@ -137,7 +139,7 @@ Item {
         text: root.windowTitle
         font: root.Tokens.font.body.builders.small.letterSpacing(1.4).build()
         elide: Qt.ElideRight
-        elideWidth: root.maxHeight - icon.height
+        elideWidth: Math.max(0, root.maxExtent - (root.isHorizontal ? icon.width : icon.height) - Tokens.spacing.small)
 
         onTextChanged: {
             root.animateTitleChange = root.levenshteinGreaterThan(root.current.text, elidedText, 2);
@@ -152,12 +154,19 @@ Item {
         Anim {}
     }
 
+    Behavior on implicitWidth {
+        Anim {}
+    }
+
     component Title: StyledText {
         id: text
 
-        anchors.horizontalCenter: icon.horizontalCenter
-        anchors.top: icon.bottom
-        anchors.topMargin: Tokens.spacing.small
+        anchors.horizontalCenter: root.isHorizontal ? undefined : icon.horizontalCenter
+        anchors.top: root.isHorizontal ? undefined : icon.bottom
+        anchors.topMargin: root.isHorizontal ? 0 : Tokens.spacing.small
+        anchors.verticalCenter: root.isHorizontal ? icon.verticalCenter : undefined
+        anchors.left: root.isHorizontal ? icon.right : undefined
+        anchors.leftMargin: root.isHorizontal ? Tokens.spacing.small : 0
 
         font: metrics.font
         color: root.colour
@@ -166,17 +175,17 @@ Item {
 
         transform: [
             Translate {
-                x: root.Config.bar.activeWindow.inverted ? -text.implicitWidth + text.implicitHeight : 0
+                x: root.isHorizontal ? 0 : (root.Config.bar.activeWindow.inverted ? -text.implicitWidth + text.implicitHeight : 0)
             },
             Rotation {
-                angle: root.Config.bar.activeWindow.inverted ? 270 : 90
+                angle: root.isHorizontal ? 0 : (root.Config.bar.activeWindow.inverted ? 270 : 90)
                 origin.x: text.implicitHeight / 2
                 origin.y: text.implicitHeight / 2
             }
         ]
 
-        width: implicitHeight
-        height: implicitWidth
+        width: root.isHorizontal ? implicitWidth : implicitHeight
+        height: root.isHorizontal ? implicitHeight : implicitWidth
 
         Behavior on opacity {
             enabled: root.animateTitleChange
