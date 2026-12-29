@@ -46,6 +46,12 @@ PageBase {
         MenuItem { text: "Zoom blur pull"; value: WallpaperTransition.ZoomBlurPull }
     ]
 
+    readonly property list<MenuItem> surfacePresetItems: [
+        MenuItem { text: "Solid"; value: "solid" },
+        MenuItem { text: "Frosted glass"; value: "frosted" },
+        MenuItem { text: "Liquid glass"; value: "liquid" }
+    ]
+
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
@@ -158,6 +164,30 @@ PageBase {
             onSelected: item => GlobalConfig.background.wallpaperTransition = item.value
         }
 
+        SelectRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Surface preset")
+            subtext: Tr.tr("Solid, frosted glass, or native liquid glass")
+            menuItems: root.surfacePresetItems
+            active: root.surfacePresetItems.find(i => i.value === GlobalConfig.appearance.surfacePreset) ?? root.surfacePresetItems[1]
+            onSelected: item => {
+                GlobalConfig.appearance.surfacePreset = item.value;
+                if (item.value === "solid") {
+                    GlobalConfig.appearance.transparency.enabled = false;
+                } else if (item.value === "frosted") {
+                    GlobalConfig.appearance.transparency.enabled = true;
+                    GlobalConfig.appearance.transparency.blurEnabled = true;
+                    GlobalConfig.appearance.transparency.base = 0.55;
+                    GlobalConfig.appearance.transparency.layers = 0.45;
+                } else if (item.value === "liquid") {
+                    GlobalConfig.appearance.transparency.enabled = true;
+                    GlobalConfig.appearance.transparency.blurEnabled = true;
+                    GlobalConfig.appearance.transparency.base = 0.65;
+                    GlobalConfig.appearance.transparency.layers = 0.55;
+                }
+            }
+        }
+
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
@@ -254,7 +284,6 @@ PageBase {
 
         SliderRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            last: true
             label: Tr.tr("Layer transparency")
             value: GlobalConfig.appearance.transparency.layers
             from: 0.1
@@ -265,6 +294,61 @@ PageBase {
             suffix: "%"
             enabled: Tokens.transparency.enabled
             onMoved: value => GlobalConfig.appearance.transparency.layers = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Liquid refraction")
+            value: GlobalConfig.appearance.liquidGlass.refraction
+            from: 0
+            to: 48
+            stepSize: 1
+            decimals: 0
+            suffix: " px"
+            enabled: GlobalConfig.appearance.surfacePreset === "liquid"
+            onMoved: value => GlobalConfig.appearance.liquidGlass.refraction = Math.round(value)
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Liquid bezel width")
+            value: GlobalConfig.appearance.liquidGlass.bezel
+            from: 4
+            to: 36
+            stepSize: 1
+            decimals: 0
+            suffix: " px"
+            enabled: GlobalConfig.appearance.surfacePreset === "liquid"
+            onMoved: value => GlobalConfig.appearance.liquidGlass.bezel = Math.round(value)
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            label: Tr.tr("Liquid dispersion")
+            value: GlobalConfig.appearance.liquidGlass.dispersion
+            from: 0
+            to: 1
+            stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
+            enabled: GlobalConfig.appearance.surfacePreset === "liquid"
+            onMoved: value => GlobalConfig.appearance.liquidGlass.dispersion = value
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            last: true
+            label: Tr.tr("Liquid surface opacity")
+            value: GlobalConfig.appearance.liquidGlass.surfaceOpacity
+            from: 0.2
+            to: 0.9
+            stepSize: 0.05
+            valueMultiplier: 100
+            decimals: 0
+            suffix: "%"
+            enabled: GlobalConfig.appearance.surfacePreset === "liquid"
+            onMoved: value => GlobalConfig.appearance.liquidGlass.surfaceOpacity = value
         }
 
         NavRow {
