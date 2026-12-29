@@ -92,6 +92,66 @@ PageBase {
             onMoved: value => root.set("suspend", value)
         }
 
+        SectionHeader {
+            text: Tr.tr("Lock screen")
+        }
+
+        SelectRow {
+            first: true
+            label: Tr.tr("Profile picture shape")
+            subtext: Tr.tr("Shape of the photo on the lock screen")
+            menuItems: [
+                MenuItem { text: "ClamShell"; value: "ClamShell" },
+                MenuItem { text: "Circle"; value: "Circle" },
+                MenuItem { text: "Square"; value: "Square" },
+                MenuItem { text: "Arch"; value: "Arch" },
+                MenuItem { text: "Diamond"; value: "Diamond" },
+                MenuItem { text: "Pentagon"; value: "Pentagon" },
+                MenuItem { text: "Gem"; value: "Gem" },
+                MenuItem { text: "Sunny"; value: "Sunny" },
+                MenuItem { text: "VerySunny"; value: "VerySunny" },
+                MenuItem { text: "Cookie4Sided"; value: "Cookie4Sided" },
+                MenuItem { text: "Cookie9Sided"; value: "Cookie9Sided" },
+                MenuItem { text: "Clover4Leaf"; value: "Clover4Leaf" },
+                MenuItem { text: "SoftBurst"; value: "SoftBurst" },
+                MenuItem { text: "Ghostish"; value: "Ghostish" },
+                MenuItem { text: "Fan"; value: "Fan" },
+                MenuItem { text: "Slanted"; value: "Slanted" }
+            ]
+            active: menuItems.find(i => i.value === GlobalConfig.lock.profileShape)
+            fallbackText: GlobalConfig.lock.profileShape
+            onSelected: item => GlobalConfig.lock.profileShape = item.value
+        }
+
+        SliderRow {
+            label: Tr.tr("Rotation speed")
+            subtext: Tr.tr("Seconds for one full turn, bigger is slower")
+            value: GlobalConfig.lock.profileRotateSeconds
+            from: 4
+            to: 60
+            stepSize: 1
+            suffix: " s"
+            onMoved: value => GlobalConfig.lock.profileRotateSeconds = Math.round(value)
+        }
+
+        SliderRow {
+            label: Tr.tr("Profile picture size")
+            value: GlobalConfig.lock.profileSizePercent
+            from: 40
+            to: 100
+            stepSize: 1
+            suffix: "%"
+            onMoved: value => GlobalConfig.lock.profileSizePercent = Math.round(value)
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Rotate profile picture shape")
+            subtext: Tr.tr("Slowly spin the shape, photo stays still")
+            checked: GlobalConfig.lock.profileRotate
+            onToggled: GlobalConfig.lock.profileRotate = checked
+        }
+
         InfoRow {
             icon: "info"
             label: Tr.tr("Takes effect after restarting the shell")

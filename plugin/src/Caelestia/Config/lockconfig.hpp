@@ -20,6 +20,10 @@ class LockConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(int, maxFaceAuthTries, 3)
     CONFIG_GLOBAL_PROPERTY(bool, triggerFaceAuthOnWake, true)
     CONFIG_PROPERTY(bool, hideNotifs, false)
+    CONFIG_PROPERTY(QString, profileShape, u"ClamShell"_s)
+    CONFIG_PROPERTY(bool, profileRotate, true)
+    CONFIG_PROPERTY(int, profileRotateSeconds, 12)
+    CONFIG_PROPERTY(int, profileSizePercent, 80)
     CONFIG_GLOBAL_PROPERTY(bool, enableSessionControls, false)
 };
 

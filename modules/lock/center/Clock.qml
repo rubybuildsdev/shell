@@ -25,7 +25,7 @@ Item {
         y: -root.calcTopOff(hourMetrics)
         text: Time.hourStr
         color: Colours.palette.primary
-        font: Tokens.font.headline.builders.large.scale(7 * root.centerScale).width(30).build()
+        font: Tokens.font.headline.builders.large.scale(5.5 * root.centerScale).width(30).build()
 
         TextMetrics {
             id: hourMetrics
@@ -43,7 +43,7 @@ Item {
 
         text: Time.minuteStr
         color: Colours.palette.secondary
-        font: Tokens.font.headline.builders.large.scale((Units.twelveHourClock ? 3.8 : 7) * root.centerScale).width(30).build()
+        font: Tokens.font.headline.builders.large.scale((Units.twelveHourClock ? 3.8 : 5.5) * root.centerScale).width(30).build()
 
         TextMetrics {
             id: minuteMetrics
