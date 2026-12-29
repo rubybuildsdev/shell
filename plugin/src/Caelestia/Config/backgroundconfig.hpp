@@ -46,6 +46,8 @@ class BackgroundVisualiser : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, rounding, 1)
     CONFIG_PROPERTY(qreal, spacing, 1)
     CONFIG_PROPERTY(qreal, centerGap, 0.2)
+    CONFIG_PROPERTY(int, heightPercent, 35)
+    CONFIG_PROPERTY(int, opacityPercent, 70)
 };
 
 class BackgroundConfig : public settings::ObjectNode {

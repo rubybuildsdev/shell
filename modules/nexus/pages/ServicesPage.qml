@@ -199,6 +199,26 @@ PageBase {
             onMoved: v => GlobalConfig.services.visualiserBars = v
         }
 
+        SliderRow {
+            label: Tr.tr("Spectrum height")
+            value: GlobalConfig.background.visualiser.heightPercent
+            from: 10
+            to: 80
+            stepSize: 1
+            suffix: "%"
+            onMoved: v => GlobalConfig.background.visualiser.heightPercent = Math.round(v)
+        }
+
+        SliderRow {
+            label: Tr.tr("Spectrum opacity")
+            value: GlobalConfig.background.visualiser.opacityPercent
+            from: 10
+            to: 100
+            stepSize: 1
+            suffix: "%"
+            onMoved: v => GlobalConfig.background.visualiser.opacityPercent = Math.round(v)
+        }
+
         ToggleRow {
             text: Tr.tr("Smart scheme mode")
             subtext: Tr.tr("Pick light or dark mode based on the wallpaper")

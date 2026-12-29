@@ -61,11 +61,14 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: Config.border.thickness
-                    anchors.leftMargin: (ShellState.componentsFor(root.screen)?.bar?.exclusiveZone ?? 0) + Tokens.spacing.small * Config.background.visualiser.spacing
+                    anchors.topMargin: root.screen.height * (1 - Config.background.visualiser.heightPercent / 100)
+                    anchors.leftMargin: (Config.bar.position === BarPosition.Left ? (ShellState.componentsFor(root.screen)?.bar?.exclusiveZone ?? 0) : Config.border.thickness) + Tokens.spacing.small * Config.background.visualiser.spacing
+                    anchors.rightMargin: (Config.bar.position === BarPosition.Right ? (ShellState.componentsFor(root.screen)?.bar?.exclusiveZone ?? 0) : Config.border.thickness) + Tokens.spacing.small * Config.background.visualiser.spacing
+                    anchors.bottomMargin: (Config.bar.position === BarPosition.Bottom ? (ShellState.componentsFor(root.screen)?.bar?.exclusiveZone ?? 0) : Config.border.thickness) + Tokens.spacing.small
 
                     values: Audio.cava.values
-                    primaryColor: Qt.alpha(Colours.palette.primary, 0.7)
-                    secondaryColor: Qt.alpha(Colours.palette.inversePrimary, 0.7)
+                    primaryColor: Qt.alpha(Colours.palette.primary, Config.background.visualiser.opacityPercent / 100)
+                    secondaryColor: Qt.alpha(Colours.palette.inversePrimary, Config.background.visualiser.opacityPercent / 100)
                     rounding: Tokens.rounding.medium * Config.background.visualiser.rounding
                     spacing: Tokens.spacing.extraSmall * Config.background.visualiser.spacing
                     centerGap: Config.background.visualiser.centerGap
