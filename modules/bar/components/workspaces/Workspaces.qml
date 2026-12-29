@@ -73,7 +73,7 @@ ClipRect {
     readonly property bool isHorizontal: Config.bar.position === BarPosition.Top || Config.bar.position === BarPosition.Bottom
 
     implicitWidth: isHorizontal ? hWorkspaces.implicitWidth + Tokens.padding.extraSmall * 2 : Tokens.sizes.bar.innerWidth
-    implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : workspaces.layoutHeight + workspaces.anchors.margins * 2
+    implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : hWorkspaces.implicitHeight + Tokens.padding.extraSmall * 2
 
     color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.full
@@ -91,15 +91,15 @@ ClipRect {
             blurMax: 32
         }
 
-        Row {
+        Grid {
             id: hWorkspaces
 
-            visible: root.isHorizontal
+            columns: root.isHorizontal ? root.wsAddresses.length : 1
             anchors.centerIn: parent
             spacing: Tokens.spacing.extraSmall
 
             Repeater {
-                model: root.isHorizontal ? root.wsAddresses : []
+                model: root.wsAddresses
 
                 StyledRect {
                     id: hWsItem
@@ -142,7 +142,7 @@ ClipRect {
 
         Loader {
             asynchronous: true
-            opacity: !root.isHorizontal && Config.bar.workspaces.occupiedBg ? 1 : 0
+            opacity: 0
             active: opacity > 0
 
             anchors.fill: parent
@@ -163,7 +163,7 @@ ClipRect {
         LazyListView {
             id: workspaces
 
-            visible: !root.isHorizontal
+            visible: false
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -193,7 +193,7 @@ ClipRect {
 
         Loader {
             asynchronous: true
-            opacity: !root.isHorizontal && !Config.bar.workspaces.showUnoccupied ? 1 : 0
+            opacity: 0
             active: opacity > 0
 
             anchors.fill: parent
@@ -215,7 +215,7 @@ ClipRect {
             asynchronous: true
             anchors.left: workspaces.left
             anchors.right: workspaces.right
-            active: !root.isHorizontal && Config.bar.workspaces.activeIndicator
+            active: false
 
             sourceComponent: ActiveIndicator {
                 activeWs: {

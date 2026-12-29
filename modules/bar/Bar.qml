@@ -117,7 +117,7 @@ GridLayout {
         id: repeater
 
         model: ScriptModel {
-            values: root.Config.bar.entries.values.filter(e => e.enabled)
+            values: root.Config.bar.entries.values.filter(e => e.enabled && e.id !== "activeWindow")
         }
 
         DelegateChooser {
@@ -141,10 +141,14 @@ GridLayout {
             DelegateChoice {
                 roleValue: "workspaces"
                 delegate: EntryWrapper {
-                    Workspaces {
-                        objectName: "taskbarWorkspaces"
-                        screen: root.screen
-                        fullscreen: root.fullscreen
+                    RowLayout {
+                        spacing: Tokens.spacing.medium
+                        Workspaces {
+                            objectName: "taskbarWorkspaces"
+                            screen: root.screen
+                            fullscreen: root.fullscreen
+                        }
+                        Greeting {}
                     }
                 }
             }
@@ -152,6 +156,7 @@ GridLayout {
                 roleValue: "activeWindow"
                 delegate: EntryWrapper {
                     ActiveWindow {
+                        visible: false
                         objectName: "taskbarActiveWindow"
                         bar: root
                         monitor: Brightness.getMonitorForScreen(root.screen)
