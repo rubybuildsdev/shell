@@ -271,30 +271,16 @@ class AppearanceTransparency : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, blurEnabled, true)
 };
 
-class AppearanceLiquidGlass : public settings::ObjectNode {
-    CONFIG_NODE(AppearanceLiquidGlass, settings::ObjectNode)
-
-    CONFIG_PROPERTY(qreal, refraction, 28)
-    CONFIG_PROPERTY(qreal, bezel, 18)
-    CONFIG_PROPERTY(qreal, blur, 0.6)
-    CONFIG_PROPERTY(qreal, saturation, 1.45)
-    CONFIG_PROPERTY(qreal, brightness, 0.96)
-    CONFIG_PROPERTY(qreal, dispersion, 0.55)
-    CONFIG_PROPERTY(qreal, surfaceOpacity, 0.65)
-};
-
 class AppearanceConfig : public settings::ObjectNode {
     CONFIG_NODE(AppearanceConfig, settings::ObjectNode)
 
     CONFIG_PROPERTY(qreal, deformScale, 1)
-    CONFIG_GLOBAL_PROPERTY(QString, surfacePreset, u"frosted"_s)
     CONFIG_SUBOBJECT(AppearanceRounding, rounding)
     CONFIG_SUBOBJECT(AppearanceSpacing, spacing)
     CONFIG_SUBOBJECT(AppearancePadding, padding)
     CONFIG_SUBOBJECT(AppearanceFont, font)
     CONFIG_GLOBAL_SUBOBJECT(AppearanceAnim, anim)
     CONFIG_GLOBAL_SUBOBJECT(AppearanceTransparency, transparency)
-    CONFIG_GLOBAL_SUBOBJECT(AppearanceLiquidGlass, liquidGlass)
 };
 
 } // namespace caelestia::shell::config
