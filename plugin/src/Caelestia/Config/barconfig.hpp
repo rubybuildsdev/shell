@@ -138,6 +138,7 @@ class BarConfig : public settings::ObjectNode {
             LIST_ENTRY(statusIcons, true),
             LIST_ENTRY(power, true),
         }))
+    CONFIG_GLOBAL_PROPERTY(QStringList, pinnedApps, {})
     CONFIG_PROPERTY(QStringList, excludedScreens, {})
 };
 

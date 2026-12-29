@@ -2,8 +2,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.I18n
 import Caelestia.Scheme
 import qs.components
+import qs.components.controls
+import qs.services
 import qs.utils
 import qs.modules.launcher.services
 
@@ -13,6 +16,8 @@ Item {
     required property DesktopEntry modelData
     required property ScreenState screenState
 
+    readonly property bool isPinned: root.modelData ? PinnedApps.isPinned(root.modelData.id) : false
+
     implicitHeight: Tokens.sizes.launcher.itemHeight
 
     anchors.left: parent?.left
@@ -20,9 +25,35 @@ Item {
 
     StateLayer {
         radius: Tokens.rounding.large
-        onClicked: {
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: event => {
+            if (event.button === Qt.RightButton) {
+                pinMenu.expanded = true;
+                return;
+            }
             Apps.launch(root.modelData);
             root.screenState.launcher = false;
+        }
+    }
+
+    Menu {
+        id: pinMenu
+
+        attachTo: root
+        attachSideX: Menu.Right
+        attachSideY: Menu.Top
+        thisSideX: Menu.Right
+        thisSideY: Menu.Top
+        items: [
+            MenuItem {
+                icon: root.isPinned ? "keep_off" : "keep"
+                text: root.isPinned ? Tr.tr("Unpin from taskbar") : Tr.tr("Pin to taskbar")
+            }
+        ]
+        onItemSelected: {
+            if (root.modelData)
+                PinnedApps.togglePin(root.modelData.id);
+            expanded = false;
         }
     }
 

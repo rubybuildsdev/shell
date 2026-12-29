@@ -5,6 +5,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.utils
+import qs.modules.bar.components as BarComponents
 import qs.modules.bar.popouts as BarPopouts
 
 Item {
@@ -88,5 +89,10 @@ Item {
             popouts: root.popouts
             fullscreen: root.fullscreen
         }
+    }
+
+    BarComponents.PinnedApps {
+        anchors.centerIn: parent
+        z: 2
     }
 }
