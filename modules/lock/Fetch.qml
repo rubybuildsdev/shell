@@ -21,6 +21,7 @@ StyledRect {
     radius: Tokens.rounding.medium
     color: Colours.tPalette.surfaceContainer
 
+
     ColumnLayout {
         id: layout
 
@@ -100,7 +101,7 @@ StyledRect {
 
                         if (rHeight > (hasBatt ? Tokens.sizes.lock.fetch4LinesHeight : Tokens.sizes.lock.fetch3LinesHeight))
                             // TRANSLATORS: keep the label padded to 4 chars so the column stays aligned
-                            items.push(Tr.tr("WM  : %1").arg(SysInfo.wm));
+                            items.push(Tr.tr("WM  : %1").arg(SysInfo.wm || "Hyprland"));
 
                         if (!hasBatt || rHeight > Tokens.sizes.lock.fetch3LinesHeight)
                             // TRANSLATORS: keep the label padded to 4 chars so the column stays aligned
@@ -183,6 +184,6 @@ StyledRect {
     }
 
     component MonoText: StyledText {
-        font: root.width > Tokens.sizes.lock.largeFontWidth ? Tokens.font.mono.medium : Tokens.font.mono.small
+        font: Tokens.font.mono.small
     }
 }

@@ -16,7 +16,7 @@ Item {
         return metrics.tightBoundingRect.y - metrics.boundingRect.y;
     }
 
-    implicitWidth: hours.implicitWidth + minutes.implicitWidth + Tokens.spacing.small
+    implicitWidth: hours.implicitWidth + colon.implicitWidth + minutes.implicitWidth + Tokens.spacing.small * 2
     implicitHeight: hourMetrics.tightBoundingRect.height
 
     StyledText {
@@ -33,6 +33,17 @@ Item {
             text: hours.text
             font: hours.font
         }
+    }
+
+    StyledText {
+        id: colon
+
+        anchors.left: hours.right
+        anchors.leftMargin: Tokens.spacing.small
+        y: -root.calcTopOff(hourMetrics)
+        text: ":"
+        color: Colours.palette.primary
+        font: Tokens.font.headline.builders.large.scale(5.5 * root.centerScale).width(30).build()
     }
 
     StyledText {

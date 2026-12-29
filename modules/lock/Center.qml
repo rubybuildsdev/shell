@@ -28,7 +28,7 @@ ColumnLayout {
     StyledText {
         Layout.alignment: Qt.AlignHCenter
 
-        text: Time.format("dddd • d MMM").toUpperCase()
+        text: Time.format("dddd, d MMMM yyyy")
         color: Colours.palette.onSurface
         font: Tokens.font.title.builders.medium.weight(Font.DemiBold).build()
     }
