@@ -277,7 +277,7 @@ CustomMouseArea {
         }
 
         // Show utilities on hover
-        const showUtilities = Config.utilities.showOnHover && inBottomPanel(panels.utilities, x, y, true);
+        const showUtilities = Config.utilities.showOnHover && inBottomPanel(panels.utilities, x, y, true) && !(bar.isBottom && inBar(x, y));
 
         // Always update visibility based on hover if not in shortcut mode
         if (!utilitiesShortcutActive) {
@@ -287,7 +287,7 @@ CustomMouseArea {
             utilitiesShortcutActive = false;
         }
 
-        if (inBar(x, y)) {
+        if (inBar(x, y) && !screenState.utilities) {
             bar.checkPopout(x, y);
         } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inPopoutArea(x, y)) {
             popouts.hasCurrent = false;
@@ -352,6 +352,8 @@ CustomMouseArea {
 
         function onUtilitiesChanged() {
             if (root.screenState.utilities) {
+                root.popouts.hasCurrent = false;
+                root.bar.closeTray();
                 // Utilities became visible, immediately check if this should be shortcut mode
                 const inUtilitiesArea = root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY, true);
                 if (!root.Config.utilities.showOnHover || !inUtilitiesArea) {
