@@ -60,29 +60,149 @@ Item {
         return result;
     }
 
+    readonly property int focusedIndex: {
+        const active = Hypr.activeToplevel;
+        if (!active)
+            return -1;
+        for (let i = 0; i < displayItems.length; i++) {
+            const item = displayItems[i];
+            if (PinnedApps.toplevelMatches(active, item.appId, item.entry))
+                return i;
+        }
+        return -1;
+    }
+
     property string menuAppId: ""
     property bool menuIsPinned: false
     property Item menuAnchor: null
+    property real activeStart: 0
+    property real activeEnd: 0
+    property bool activePillReady: false
+
+    function updateActivePill(): void {
+        if (focusedIndex < 0) {
+            activePillReady = false;
+            return;
+        }
+        const slotPos = focusedIndex * (slotSize + slotSpacing);
+        const newStart = slotPos;
+        const newEnd = slotPos + slotSize;
+
+        if (!activePillReady) {
+            activeStartAnim.stop();
+            activeEndAnim.stop();
+            activeStart = newStart;
+            activeEnd = newEnd;
+            activePillReady = true;
+            return;
+        }
+
+        const goingBack = newStart < activeStart;
+        const lead = Tokens.anim.durations.expressiveDefaultSpatial;
+        const trail = lead * 1.5;
+
+        activeStartAnim.stop();
+        activeEndAnim.stop();
+        activeStartAnim.to = newStart;
+        activeEndAnim.to = newEnd;
+        activeStartAnim.duration = goingBack ? lead : trail;
+        activeEndAnim.duration = goingBack ? trail : lead;
+        activeStartAnim.start();
+        activeEndAnim.start();
+    }
+
+    onFocusedIndexChanged: updateActivePill()
+    onDisplayItemsChanged: updateActivePill()
+    onIsHorizontalChanged: {
+        activePillReady = false;
+        updateActivePill();
+    }
+    Component.onCompleted: updateActivePill()
 
     visible: displayItems.length > 0
     implicitWidth: isHorizontal ? row.implicitWidth : slotSize
     implicitHeight: isHorizontal ? slotSize : row.implicitHeight
 
-    Rectangle {
+    StyledRect {
+        id: pillBg
+
         anchors.centerIn: row
         width: root.isHorizontal ? row.implicitWidth + Tokens.padding.small * 2 : root.slotSize
         height: root.isHorizontal ? root.slotSize : row.implicitHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.full
         color: Colours.tPalette.surfaceContainer
+
+        Behavior on width {
+            Anim {}
+        }
+
+        Behavior on height {
+            Anim {}
+        }
+    }
+
+    StyledRect {
+        id: activePill
+
+        x: root.isHorizontal ? row.x + root.activeStart : row.x
+        y: root.isHorizontal ? row.y : row.y + root.activeStart
+        width: root.isHorizontal ? Math.max(0, root.activeEnd - root.activeStart) : root.slotSize
+        height: root.isHorizontal ? root.slotSize : Math.max(0, root.activeEnd - root.activeStart)
+        radius: Tokens.rounding.full
+        color: Qt.alpha(Colours.palette.primary, 0.22)
+        opacity: root.focusedIndex >= 0 ? 1 : 0
+
+        Anim on opacity {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    Anim {
+        id: activeStartAnim
+
+        target: root
+        property: "activeStart"
+    }
+
+    Anim {
+        id: activeEndAnim
+
+        target: root
+        property: "activeEnd"
     }
 
     Grid {
         id: row
 
         columns: root.isHorizontal ? root.displayItems.length : 1
-
         anchors.centerIn: parent
         spacing: root.slotSpacing
+
+        add: Transition {
+            Anim {
+                properties: "scale"
+                from: 0
+                to: 1
+                easing: Tokens.anim.standardDecel
+            }
+            Anim {
+                properties: "opacity"
+                from: 0
+                to: 1
+                type: Anim.DefaultEffects
+            }
+        }
+
+        move: Transition {
+            Anim {
+                properties: "scale"
+                to: 1
+                easing: Tokens.anim.standardDecel
+            }
+            Anim {
+                properties: "x,y"
+            }
+        }
 
         Repeater {
             model: root.displayItems
@@ -103,28 +223,75 @@ Item {
 
                 property bool dragging: false
                 property real dragStartX: 0
+                property real dragOffsetX: 0
 
                 width: root.slotSize
                 height: root.slotSize
                 z: dragging ? 10 : 0
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Tokens.rounding.medium
-                    color: slot.focused ? Qt.alpha(Colours.palette.primary, 0.2) : (mouse.containsMouse ? Qt.alpha(Colours.palette.onSurface, 0.1) : "transparent")
+                transform: Translate {
+                    x: slot.dragging ? slot.dragOffsetX : 0
+                }
 
-                    Behavior on color {
-                        CAnim {}
+                StateLayer {
+                    id: stateLayer
+
+                    radius: Tokens.rounding.full
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                    onPressed: event => {
+                        if (event.button === Qt.LeftButton) {
+                            slot.dragStartX = event.x;
+                            slot.dragOffsetX = 0;
+                            slot.dragging = false;
+                        }
+                    }
+
+                    onPositionChanged: event => {
+                        if (!(pressedButtons & Qt.LeftButton) || !slot.isPinned || !root.isHorizontal)
+                            return;
+                        const dx = event.x - slot.dragStartX;
+                        if (Math.abs(dx) > 8)
+                            slot.dragging = true;
+                        if (slot.dragging) {
+                            slot.dragOffsetX = dx;
+                            const step = root.slotSize + root.slotSpacing;
+                            const shift = Math.round(dx / step);
+                            if (shift !== 0) {
+                                const targetIdx = Math.max(0, Math.min(PinnedApps.pinnedIds.length - 1, slot.pinIndex + shift));
+                                if (targetIdx !== slot.pinIndex) {
+                                    PinnedApps.movePin(slot.pinIndex, targetIdx);
+                                    slot.dragStartX += (targetIdx - slot.pinIndex) * step;
+                                    slot.dragOffsetX = event.x - slot.dragStartX;
+                                }
+                            }
+                        }
+                    }
+
+                    onReleased: event => {
+                        if (event.button === Qt.LeftButton) {
+                            const wasDragging = slot.dragging;
+                            slot.dragging = false;
+                            slot.dragOffsetX = 0;
+                            if (!wasDragging)
+                                PinnedApps.activateOrLaunch(slot.appId, slot.entry);
+                        } else if (event.button === Qt.RightButton) {
+                            root.menuAppId = slot.appId;
+                            root.menuIsPinned = slot.isPinned;
+                            root.menuAnchor = slot;
+                            contextMenu.expanded = true;
+                        }
                     }
                 }
 
                 IconImage {
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: (slot.running ? -2 : 0)
+                    anchors.verticalCenterOffset: root.isHorizontal && slot.running ? -2 : 0
                     implicitSize: 24
                     asynchronous: true
                     source: Quickshell.iconPath(slot.entry?.icon ?? slot.appId.toLowerCase(), "application-x-executable")
-                    scale: slot.dragging ? 1.1 : (mouse.pressed && mouse.pressedButtons === Qt.LeftButton ? 0.92 : 1)
+                    scale: slot.dragging ? 1.12 : (stateLayer.pressed && stateLayer.pressedButtons === Qt.LeftButton ? 0.9 : (stateLayer.containsMouse ? 1.06 : 1))
 
                     Behavior on scale {
                         Anim {}
@@ -135,64 +302,35 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    visible: slot.running
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 2
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    height: 3
-                    width: slot.focused ? Math.round(root.slotSize * 0.45) : Math.round(root.slotSize * 0.22)
-                    radius: 2
+                StyledRect {
+                    anchors.bottom: root.isHorizontal ? parent.bottom : undefined
+                    anchors.bottomMargin: root.isHorizontal ? 3 : 0
+                    anchors.horizontalCenter: root.isHorizontal ? parent.horizontalCenter : undefined
+                    anchors.verticalCenter: root.isHorizontal ? undefined : parent.verticalCenter
+                    anchors.right: root.isHorizontal ? undefined : parent.right
+                    anchors.rightMargin: root.isHorizontal ? 0 : 3
+                    height: root.isHorizontal ? 3 : (slot.running ? (slot.focused ? Math.round(root.slotSize * 0.45) : Math.round(root.slotSize * 0.2)) : 0)
+                    width: root.isHorizontal ? (slot.running ? (slot.focused ? Math.round(root.slotSize * 0.45) : Math.round(root.slotSize * 0.2)) : 0) : 3
+                    radius: Tokens.rounding.full
+                    opacity: slot.running ? 1 : 0
                     color: slot.focused ? Colours.palette.primary : Colours.palette.onSurfaceVariant
 
                     Behavior on width {
                         Anim {}
                     }
-                }
 
-                MouseArea {
-                    id: mouse
+                    Behavior on height {
+                        Anim {}
+                    }
 
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                    onPressed: event => {
-                        if (event.button === Qt.LeftButton) {
-                            slot.dragStartX = event.x;
-                            slot.dragging = false;
+                    Behavior on opacity {
+                        Anim {
+                            type: Anim.DefaultEffects
                         }
                     }
 
-                    onPositionChanged: event => {
-                        if (!(pressedButtons & Qt.LeftButton) || !slot.isPinned)
-                            return;
-                        const dx = event.x - slot.dragStartX;
-                        if (Math.abs(dx) > 10)
-                            slot.dragging = true;
-                        if (slot.dragging) {
-                            const step = root.slotSize + root.slotSpacing;
-                            const targetIdx = Math.max(0, Math.min(PinnedApps.pinnedIds.length - 1, slot.pinIndex + Math.round(dx / step)));
-                            if (targetIdx !== slot.pinIndex) {
-                                PinnedApps.movePin(slot.pinIndex, targetIdx);
-                                slot.dragStartX = event.x;
-                            }
-                        }
-                    }
-
-                    onReleased: event => {
-                        if (event.button === Qt.LeftButton) {
-                            const wasDragging = slot.dragging;
-                            slot.dragging = false;
-                            if (!wasDragging)
-                                PinnedApps.activateOrLaunch(slot.appId, slot.entry);
-                        } else if (event.button === Qt.RightButton) {
-                            root.menuAppId = slot.appId;
-                            root.menuIsPinned = slot.isPinned;
-                            root.menuAnchor = slot;
-                            contextMenu.expanded = true;
-                        }
+                    Behavior on color {
+                        CAnim {}
                     }
                 }
             }
