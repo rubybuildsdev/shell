@@ -60,6 +60,10 @@ Variants {
                 }
             }
 
+            CanvasGrid {
+                anchors.fill: parent
+            }
+
             Visualiser {
                 anchors.fill: parent
                 screen: win.modelData

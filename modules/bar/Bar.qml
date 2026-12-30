@@ -117,7 +117,7 @@ GridLayout {
         id: repeater
 
         model: ScriptModel {
-            values: root.Config.bar.entries.values.filter(e => e.enabled && e.id !== "activeWindow")
+            values: root.Config.bar.entries.values.filter(e => e.enabled && e.id !== "activeWindow" && e.id !== "workspaces")
         }
 
         DelegateChooser {
